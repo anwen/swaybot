@@ -1,0 +1,5 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+step0: out='__no_print__' act=17 reward=+0.00 msg=
+step1: out='__no_print__' act=17 reward=+0.00 msg=
+step2: out='__no_print__' act=17 reward=+0.00 msg=
