@@ -118,3 +118,86 @@ curl -sS "$SWAYBOT_API_BASE/models" \
 
 当前套餐端点可用：`glm-4.5 / 4.5-air / 4.6 / 4.7 / glm-5 / 5-turbo / 5.1 / 5.2 /
 5.3 / 5.3-flash / 5.3-flashx`。换模型只需改 `model` 字段。
+
+## 6. 完全独立调用（不经过 swaybot 任何代码）
+
+以下示例**只依赖 curl 与 bigmodel API**，与 swaybot 项目完全解耦——把
+`你的key` 换成你的 bigmodel API key 即可直接运行：
+
+```bash
+# 替换为你的 bigmodel API key（编程套餐 key 用 /coding/ 端点）
+export GLM_API_KEY="你的key"
+```
+
+**最简调用：**
+
+```bash
+curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions" \
+  -H "Authorization: Bearer $GLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "glm-5.3-flash",
+    "messages": [
+      {"role": "user", "content": "用一句话介绍 NetHack"}
+    ],
+    "max_tokens": 512,
+    "temperature": 0.0
+  }'
+```
+
+**带工具调用（function calling）：**
+
+```bash
+curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions" \
+  -H "Authorization: Bearer $GLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "glm-5.3-flash",
+    "messages": [
+      {"role": "system", "content": "You are a helpful assistant."},
+      {"role": "user", "content": "计算 17*23+8"}
+    ],
+    "tools": [{
+      "type": "function",
+      "function": {
+        "name": "calculate",
+        "description": "Evaluate arithmetic expression",
+        "parameters": {
+          "type": "object",
+          "properties": {"expression": {"type": "string"}},
+          "required": ["expression"]
+        }
+      }
+    }],
+    "tool_choice": "auto",
+    "max_tokens": 512,
+    "temperature": 0.0
+  }'
+```
+
+**开启 thinking（推理模式）：**
+
+```bash
+curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions" \
+  -H "Authorization: Bearer $GLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "glm-5.3-flash",
+    "messages": [{"role": "user", "content": "分步计算：17*23+8"}],
+    "max_tokens": 2048,
+    "temperature": 0.0,
+    "thinking": {"type": "enabled"}
+  }'
+```
+
+**模型列表：**
+
+```bash
+curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/models" \
+  -H "Authorization: Bearer $GLM_API_KEY"
+```
+
+要点：
+- 端点是 `https://open.bigmodel.cn/api/coding/paas/v4`（编程套餐 key 必须走这个
+  带 `/coding/` 的路径；标准端点 `/api/paas/v4` 会报余额不足）
+- 返回里 `choices[0].message.content` 是文本答案，`tool_calls` 是函数调用
