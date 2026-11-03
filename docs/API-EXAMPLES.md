@@ -190,6 +190,12 @@ curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions" \
   }'
 ```
 
+**实测注意事项（2026-11-03 真实调用验证）**：该端点上 glm-5.3-flash 默认会
+产出很长的推理——`max_tokens=1024` 的调用中 1022 tokens 全在思考，`content`
+为空、`finish_reason=length`。要拿到直接答案，必须显式控制 thinking：
+`"thinking": {"type": "disabled"}`（关闭推理直接回答）或给 thinking 留足预算
+（`max_tokens=4096+`）。这是真实调用踩过的坑，不是文档理论。
+
 **模型列表：**
 
 ```bash
