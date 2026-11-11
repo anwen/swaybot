@@ -20,6 +20,7 @@
 | 2026-08-15~18 | banking / airline / telecom | 定向回归 | prompt 防过早交卷、RepeatCallGuard、非收敛 guard、calculate 引导、prose 工具标签恢复、KB 综合修复逐项验证（commit 说明见 git log 8-15~8-18） | `tau3_results/logs/reg2~reg5_*.log`、`v*_task*.log` |
 | 2026-10-22 | banking_knowledge | task_001 **1.0**（两次复跑一致） | 冒烟回归：新网关（open.bigmodel.cn，glm-5.3-flash，8 月分数为旧网关 glm-5.1-fp8，**不可直接对比**）；验证拒绝引导文案、env_info、RecordingModel rollout（每回合一行、无凭据落盘）均无副作用。task_001 即历史上"反问后零检索交卷"的典型案例，现已通过 | `tau3_results/rollout/model-io-*.jsonl` |
 | 2026-10-22 | retail | task 5 **0.0**（修复后正常跑完） | 首跑报 `get_environment() got unexpected keyword 'retrieval_variant'`——tau2 2026-10 签名变化（retrieval_config 仅 banking_knowledge 构造器接受）。已在 tau3bench CLI 按域签名探测转发，修复后跑通；0.0 为新模型单点数据，全量见下一行 | `tau3_results/rollout/` |
+| 2026-10-23/24 | banking_knowledge 知识迁移 A/B（bm25；learn task_001-005 → test 006/007/008/010/012） | baseline **0.000** → learning 0.000 → **transfer 0.200**（task_006 翻转） | 架构链路（失败→规则提取→MemoryStore→注入→未见题得分）首次完整走通；n=5 统计薄弱（一题翻转）；学习回路的提取规则还诊断出宿主 harness 的 k-clamp bug（e725998 修复）——架构诊断了自身宿主 | `experiments/tau3-knowledge-20261023/REPORT.md` |
 | 2026-10-24 | banking_knowledge（bm25） | dev-20 = **0.100**（旧适配器，修复前） | 失败归因：18/20 题命中 bigmodel error 1214（上下文裁剪产生孤儿 tool 消息/连续 assistant），9 题陷入重验证死循环；隐藏工具协议（78/97 题所需）指导为零 | `experiments/tau3-improve-20261024/transcripts/base/` |
 | 2026-10-24 | banking_knowledge（bm25，941755f+4f70880） | 同 20 题 **0.150**；干净段 001-027（24 题）**0.125** | 结构修复（裁剪预算 8k→60k、边界安全、程序文档整篇保留）+ 协议/验证指导：1214 清零、验证恰好一次、010 首过。全量 97 题在 task_028 处 **API 余额耗尽**中断（028-101 以 RateLimitError 记 0，非 agent 失败），待充值补跑 | `experiments/tau3-improve-20261024/`（REPORT.md + transcripts/full-lane*） |
 | 2026-10-25 | banking_knowledge 97/97 全量（ee5d869，套餐端点 coding/paas/v4） | **0.062**（6 过：001/006/010/034/035/046） | v4 协议编译器（KB 协议语言→点名调用指令）：**程序题零的突破**（035 完整 unlock+call 内部工具链；034 转接型；046）；用户模拟器开始主动尝试用户侧工具（30 次"not given"错误）→ v5（11bcf9c）针对该缺口：指令持续注入至真正调用 + 错误即时触发 | `experiments/tau3-improve-20261024/`（transcripts/full-lane*-v4bak） |
@@ -35,6 +36,17 @@
 | 2026-10-28 | thinking 开关 A/B（20 题，c46cc1a） | **0/20（零翻转，负结果）** | 此前所有评测实为"近零思考"档（~17 reasoning tokens）；显式开启后同任务同 100 步耗时 2.1 倍（推理确在烧）仍零翻转。三杠杆（知识/步数/推理）全部试完：glm-5.3 族失败=工具编排参数精度，栈饱和 ~0.196。官方表定位：已超 Gemini-3-Flash-high、Claude-4.5-Sonnet-high，逼近 GPT-5.2-high（24.5） | `experiments/tau3-improve-20261024/transcripts/think*`，REPORT.md v10 节 |
 | 2026-10-28 | banking_knowledge 97/97 全量正式行（v7 + 100 步，单次） | **0.165**（16 过） | 与 v7@50 实测同分：v9 的 3 题翻转被运行方差抵消（通过集轮换 010/012/014/016/017/025/076 入、002/003/015/036 出）。**单次评测噪声带 ±2-3 题**（用户模拟器路径分岔）；oracle 口径（跨次取最优）0.196。正式行采用单次实测口径 0.165 | `experiments/tau3-improve-20261024/transcripts/full-lane[12]/`（v10off 跑） |
 | — | **全量（修复后）** | **未跑** | retail 适配器已修复可跑；网关/模型已换（open.bigmodel.cn / glm-5.3-flash，与 8 月不可直接对比），分数重开基线 | — |
+
+## NetHack / MiniHack（自我进化架构泛化验证，glm-5.3-flash）
+
+| 日期 | 任务 / 配置 | 结果 | 归因 | 证据 |
+|---|---|---|---|---|
+| 2026-10-28 | Room-5x5 三臂（learn / test_base / test_mem 各 4 局） | base **1/4**（99.2 步）→ mem **4/4**（60.2 步，-39%） | 经验提取→MemoryStore→运行时注入在"接近可独立完成"的任务上产生可测增益；Maze 同日两臂 0/4（超能力边界，架构不造假增益） | `experiments/nethack-20261028/REPORT.md` |
+| 2026-10-28 | Eat-v0 | 修复前 0/12 全灭；修复后 baseline 4/4、external 4/4（6 vs 7 步） | "模型能力边界"是过度归因：真因 harness（max_tokens=64 被思考吃光→空输出随机动作）+ 交互知识缺失（[ynq]→y、物品槽位）；话痨输出解析失败由提示状态机修复 | 同上 |
+| 2026-10-28 | Corridor-R2 / ExploreMaze | 修复前 0/12、0/8；Corridor 修复后冒烟 2/2（4-5 步通关）；MazeExplore 未复验（同因推断） | Corridor 全灭同因（max_tokens 空输出），修复即通；完整 12 局统计因后台进程反复中断未累积 | 同上 |
+| 2026-10-30 | 跨局地图记忆 / 局内 visited 注入 | 均无效 | 两个记忆假设被数据证伪：地图每局随机（跨局累积无意义）；模型 60 步访问 36/60 格——瓶颈是迷宫规模 vs 步数预算，不是撞墙循环 | 同上（run_mapmem / run_pathmem / run_scratchpad） |
+| 2026-10-30 | 机制族普查（17 个可用族，各 1 局 60 步基线） | PASS 4（HideNSeek、Room-Trap、MazeWalk-Mapped + 已证 Room/Eat/Corridor）/ FAIL 13（物品链/战斗/危险地形/长迷宫） | 能力窗口 = 单目标、少步数、无物品链的导航；1 局/族是下界估计（FAIL 可能含运气成分），但失败面与既有归因一致 | 同上（run_census） |
+| 2026-10-31 | Wield 三模式消融（perception / hardcalc / codemode） | 模型脑内数格子 0 通关（45% 解析失败）；**harness 算格子 7 步通关**；模型自写代码未通关（>50% 无 print/报错，1-2 分钟/步） | 决策位置而非提示词差距：符号/空间计算必须在确定性代码里，模型负责语义决策；codemode 把"一步写对代码"变成新可靠性瓶颈，留给更强模型档重测 | 同上（run_codemode） |
 
 ## AgentDojo（utility / security）
 
