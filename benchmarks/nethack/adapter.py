@@ -9,9 +9,6 @@ following.
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import minihack  # noqa: F401  (registers envs)
 import gymnasium as gym
 
@@ -51,12 +48,12 @@ def render_observation(obs) -> dict:
         lines.pop(0)
     while lines and not lines[-1].strip():
         lines.pop()
-    width = max((len(l) for l in lines), default=0)
+    width = max((len(line) for line in lines), default=0)
     msg = bytes(obs["message"]).decode("ascii", errors="replace").rstrip("\x00")
     bl = obs["blstats"]
     # blstats layout (NLE): [x,y,STR,DEX,CON,INT,WIS,CHA,score,HP,maxHP,...]
     return {
-        "map": "\n".join(f"{l:<{width}}" for l in lines),
+        "map": "\n".join(f"{line:<{width}}" for line in lines),
         "message": msg,
         "hp": f"{bl[9]}/{bl[10]}",
         "x": int(bl[0]), "y": int(bl[1]),
@@ -112,6 +109,15 @@ def parse_action(answer: str, action_map: dict[str, int], last_message: str = ""
     return None
 
 
-def make_env(task_id: str, max_steps: int = 300):
-    env = gym.make(task_id)
-    return env
+def make_env(task_id: str, max_steps: int = 300, *, seed: int | None = None):
+    """Create a MiniHack env.
+
+    seed: when set, the layout is pinned to this episode seed via
+    MiniHack's constructor-level `seeds` (gymnasium's reset(seed=...)
+    does NOT reseed the NetHack engine RNG, so reset-based seeding is
+    not layout-reproducible). One env per episode + seeds=[seed] gives
+    order-independent, resume-proof layouts.
+    """
+    if seed is None:
+        return gym.make(task_id)
+    return gym.make(task_id, seeds=[seed])
