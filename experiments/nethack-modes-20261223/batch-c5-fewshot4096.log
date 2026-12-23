@@ -1,0 +1,30 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[resume] ('perception_fewshot', 'MiniHack-Wield-Fixed-v0', 0, 2300) already recorded, skip
+[resume] ('perception_fewshot', 'MiniHack-Wield-Fixed-v0', 1, 2301) already recorded, skip
+[resume] ('perception_fewshot', 'MiniHack-Wield-Fixed-v0', 2, 2302) already recorded, skip
+[MiniHack-Wield-Fixed-v0 perception_fewshot ep3] loss steps=60 reward=-0.09 parse_fail=7 fallback=7 (1016s)
+[MiniHack-Eat-v0 perception_fewshot ep0] WIN steps=3 reward=0.99 parse_fail=0 fallback=0 (12s)
+[MiniHack-Eat-v0 perception_fewshot ep1] WIN steps=6 reward=0.99 parse_fail=0 fallback=0 (47s)
+[MiniHack-Eat-v0 perception_fewshot ep2] WIN steps=6 reward=0.99 parse_fail=0 fallback=0 (26s)
+[MiniHack-Eat-v0 perception_fewshot ep3] WIN steps=5 reward=0.99 parse_fail=0 fallback=0 (21s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-ClosedDoor-v0           win 0/2 avg_steps=60.0 parse_fail=77 fallback=77
+calc                 MiniHack-Corridor-R2-v0          win 2/4 avg_steps=31.0 parse_fail=99 fallback=99
+calc                 MiniHack-Eat-v0                  win 8/8 avg_steps=5.0 parse_fail=24 fallback=24
+calc                 MiniHack-MazeWalk-9x9-v0         win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-MazeWalk-Mapped-9x9-v0  win 2/2 avg_steps=2.5 parse_fail=5 fallback=5
+calc                 MiniHack-PutOn-Fixed-v0          win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Read-Fixed-v0           win 2/2 avg_steps=18.0 parse_fail=14 fallback=14
+calc                 MiniHack-Room-5x5-v0             win 4/4 avg_steps=4.0 parse_fail=16 fallback=16
+calc                 MiniHack-Room-Trap-5x5-v0        win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-Wear-Fixed-v0           win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Wield-Fixed-v0          win 6/8 avg_steps=18.9 parse_fail=59 fallback=59
+calc                 MiniHack-Zap-Fixed-v0            win 2/2 avg_steps=6.5 parse_fail=5 fallback=5
+perception           MiniHack-Corridor-R2-v0          win 2/4 avg_steps=31.2 parse_fail=8 fallback=8
+perception           MiniHack-Eat-v0                  win 4/4 avg_steps=5.2 parse_fail=1 fallback=1
+perception           MiniHack-Room-5x5-v0             win 4/4 avg_steps=5.5 parse_fail=1 fallback=1
+perception           MiniHack-Wield-Fixed-v0          win 0/4 avg_steps=60.0 parse_fail=81 fallback=81
+perception_fewshot   MiniHack-Eat-v0                  win 4/4 avg_steps=5.0 parse_fail=0 fallback=0
+perception_fewshot   MiniHack-Wield-Fixed-v0          win 0/4 avg_steps=60.0 parse_fail=48 fallback=48

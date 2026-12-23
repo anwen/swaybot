@@ -1,0 +1,5 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-Wield-Fixed-v0 perception_fewshot ep0] loss steps=60 reward=-0.09 parse_fail=15 fallback=15 (1063s)
+[MiniHack-Wield-Fixed-v0 perception_fewshot ep1] loss steps=60 reward=-0.12 parse_fail=16 fallback=16 (1219s)
+[MiniHack-Wield-Fixed-v0 perception_fewshot ep2] loss steps=60 reward=-0.09 parse_fail=10 fallback=10 (1060s)
