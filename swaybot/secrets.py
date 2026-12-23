@@ -19,11 +19,25 @@ _MIN_VALUE_LEN = 8
 
 _SECRET_NAME_RE = re.compile(r"(?i)(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)")
 
-# NAME=value 形态（原 shell 输出清洗的保留；连不在环境里的值也拦）。
+# NAME=value 形态：连不在当前环境里的值也拦（例如从文件读出的旧 key）。
+# 名字必须以密钥词作为最后一个下划线段（SWAYBOT_API_KEY、GITHUB_TOKEN、api_key，
+# 或裸的 PASSWORD）——不能只是更长单词的一个片段，否则 max_tokens=1024、
+# sort_keys=False 这类普通代码会被改写（落盘的记忆里混进 [REDACTED] 会被模型
+# 原样写回代码）。值还须像密钥：>= 8 字符、不是纯数字或布尔字面量。
+# 按值抹除是主线，这一形态只是兜底。
 _ASSIGNMENT_RE = re.compile(
-    r"(?i)\b([A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*)"
-    r"=(\S+)"
+    r"\b([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*"
+    r"_(?:key|token|secret|password|credential|KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)"
+    r"|KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)=(\S+)"
 )
+_NOT_SECRET_VALUES = frozenset({"true", "false", "none", "null"})
+
+
+def _redact_assignment(match: "re.Match[str]") -> str:
+    value = match.group(2)
+    if len(value) < _MIN_VALUE_LEN or value.isdigit() or value.lower() in _NOT_SECRET_VALUES:
+        return match.group(0)
+    return f"{match.group(1)}={REDACTED}"
 
 # (当前环境命中的值元组, 编译好的按值正则) 缓存；环境变了自动重建。
 _value_cache: tuple[tuple[str, ...], re.Pattern[str] | None] | None = None
@@ -57,7 +71,7 @@ def redact(text: str) -> str:
     pattern = _value_pattern()
     if pattern is not None:
         text = pattern.sub(REDACTED, text)
-    return _ASSIGNMENT_RE.sub(r"\1=[REDACTED]", text)
+    return _ASSIGNMENT_RE.sub(_redact_assignment, text)
 
 
 def redact_record(obj):
@@ -72,7 +86,7 @@ def redact_record(obj):
     def walk(node):
         if isinstance(node, str):
             text = pattern.sub(REDACTED, node) if pattern is not None else node
-            return _ASSIGNMENT_RE.sub(r"\1=[REDACTED]", text)
+            return _ASSIGNMENT_RE.sub(_redact_assignment, text)
         if isinstance(node, dict):
             return {walk(key): walk(value) for key, value in node.items()}
         if isinstance(node, list):

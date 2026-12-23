@@ -52,6 +52,28 @@ def test_assignment_form_redacted_even_when_not_in_env(fake_key):
     assert "OTHER_" + f"TOKEN={REDACTED}" in out
 
 
+def test_ordinary_code_is_not_rewritten():
+    # 按值抹除之外的那条兜底规则曾把 max_tokens、sort_keys、裸的 key= 当成密钥。
+    code = (
+        "brain = LLMBrain(max_tokens=1024, sort_keys=False, key=lambda x: x)\n"
+        "token_count = 5; monkey = 'see'; TOKEN = 'abc'; password = 12345678\n"
+    )
+    assert redact(code) == code
+    record = {"observation": code, "args": {"max_tokens": 1024}}
+    assert redact_record(record) == record
+
+
+def test_assignment_form_keeps_the_name_and_catches_common_shapes():
+    out = redact(
+        "export GITHUB_TOKEN=" + "ghp_" + "0123456789abcdefghij\n"
+        "DB_PASSWORD=hunter2!\nopenai.api_key = 'x'\n"
+    )
+    assert f"GITHUB_TOKEN={REDACTED}" in out
+    assert f"DB_PASSWORD={REDACTED}" in out
+    assert "ghp_0123" not in out and "hunter2!" not in out
+    assert "openai.api_key = 'x'" in out  # 不是 NAME=value 形态，交给按值抹除
+
+
 def test_below_threshold_value_not_redacted(monkeypatch):
     monkeypatch.setenv(FAKE_ENV, "abc")  # < 8 字符阈值
     assert redact("value abc kept") == "value abc kept"
