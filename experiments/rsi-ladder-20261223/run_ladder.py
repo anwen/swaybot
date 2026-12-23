@@ -97,6 +97,13 @@ BREAKER_WINDOW_S = 600        # rate-limit circuit breaker window
 BREAKER_MIN_CALLS = 6         # min calls in window before the ratio is judged
 BREAKER_MAX_FAIL_RATIO = 0.5  # >half of calls failing in 10 min -> stop
 
+# Design R (orchestrator, post-retest): fresh salt so no formal seed can
+# collide with the pilot/retest layouts below (verified in --offline-test).
+LADDER_SEED_SALT = "rsi-ladder-r2-holdout-v1"
+FORBIDDEN_SEEDS = {571427055, 1844367641,      # Corridor-R2 pilot/retest
+                   4099312884, 1115487382,     # Corridor-R3 pilot/retest
+                   751025631, 2561598043}      # Room-15x15 pilot
+
 
 def _slot_seed(phase: str, gen: int, task: str, ep: int) -> int:
     """Deterministic per-episode layout seed (replayable, resume-proof).
@@ -106,7 +113,7 @@ def _slot_seed(phase: str, gen: int, task: str, ep: int) -> int:
     cancels layout difficulty. Reruns of invalid episodes reuse the same
     seed (same layout, per orchestrator convention).
     """
-    key = f"{phase}|{gen}|{task}|{ep}"
+    key = f"{LADDER_SEED_SALT}|{phase}|{gen}|{task}|{ep}"
     return int(hashlib.sha1(key.encode()).hexdigest()[:8], 16)
 
 
@@ -215,9 +222,11 @@ class ResultLog:
             steps_ok = [r["steps"] for r in rows if r["success"]]
             avg = f"{sum(steps_ok) / len(steps_ok):.1f}" if steps_ok else "-"
             pf = sum(r["parse_fail_steps"] for r in rows)
+            es = sum(r.get("empty_steps", 0) for r in rows)
             out.append(
                 f"gen{gen} [{arm}] {task} n={n} success={succ}/{n} "
-                f"avg_steps_on_success={avg} parse_fail_steps_total={pf}"
+                f"avg_steps_on_success={avg} parse_fail_steps_total={pf} "
+                f"(empty={es})"
             )
         gens = {k[0] for k in by}
         arms_by_gen: dict[int, dict[str, list[dict]]] = {}
@@ -470,12 +479,29 @@ class Ladder:
 
     def run(self) -> None:
         gens = self.args.gens
-        learn_n, test_n = self.args.learn, self.args.test
-        if len(self.levels) < gens + 1:
+        # Design R mode (orchestrator): explicit per-gen learn levels +
+        # one holdout level for every generation ("same level, new layouts"
+        # holdout). Falls back to the original linear --levels ladder.
+        learn_levels = getattr(self.args, "learn_levels", None) or []
+        holdout_level = getattr(self.args, "holdout_level", None)
+        design_r = bool(learn_levels) and bool(holdout_level)
+        if design_r:
+            if len(learn_levels) < gens:
+                raise SystemExit(f"design R needs >= gens learn levels ({gens}); "
+                                 f"got {len(learn_levels)}")
+        elif len(self.levels) < gens + 1:
             raise SystemExit(f"need >= gens+1 levels ({gens + 1}); got {len(self.levels)}")
         for gen in range(1, gens + 1):
-            train_level = self.levels[gen - 1]
-            holdout = self.levels[gen]
+            if design_r:
+                train_level = learn_levels[gen - 1]
+                holdout = holdout_level
+            else:
+                train_level = self.levels[gen - 1]
+                holdout = self.levels[gen]
+            learn_n, test_n = self.args.learn, self.args.test
+            if gen == gens:  # optional shrink of the LAST generation
+                learn_n = getattr(self.args, "gen3_learn", None) or learn_n
+                test_n = getattr(self.args, "gen3_test", None) or test_n
 
             # LEARN arm on the training level, with accumulated memory
             for ep in range(learn_n):
@@ -658,6 +684,91 @@ def run_offline_test(args) -> None:
     ladder3.run()
     assert len(ladder3.log.rows) == 4, "resume must not duplicate rows"
     print("offline resume (dedup): PASS (no duplicate rows on rerun)")
+
+    # -- 4. DESIGN R self-check (orchestrator, post-retest): 3 gens, per-gen
+    #        learn levels, single R2 holdout; exactly 27 episodes, arm order
+    #        learn*3 then interleaved test/control, paired holdout seeds,
+    #        no seed reuse within the run or against pilot/retest layouts.
+    learn_lvs = ["MiniHack-Room-15x15-v0", "MiniHack-Corridor-R2-v0",
+                 "MiniHack-Corridor-R2-v0"]
+    args_r = argparse.Namespace(gens=3, learn=3, test=3, max_steps=6,
+                                levels=list(DEFAULT_LEVELS),
+                                learn_levels=list(learn_lvs),
+                                holdout_level="MiniHack-Corridor-R2-v0",
+                                gen3_learn=None, gen3_test=None, budget=None,
+                                max_tokens=4096)
+    ladder_r = Ladder(args_r, factory, lesson_factory,
+                      results=out / "results-offline-r.jsonl",
+                      memory=out / "memory-offline-r.json", tag="offlineR-",
+                      enable_breaker=False)
+    ladder_r.run()
+    rows_r = ladder_r.log.rows
+    assert len(rows_r) == 27, f"design R must be exactly 27 episodes, got {len(rows_r)}"
+    for gen in (1, 2, 3):
+        grows = [r for r in rows_r if r["gen"] == gen]
+        assert len(grows) == 9, f"gen{gen} must have 9 episodes"
+        arms = [r["arm"] for r in grows]
+        assert arms == ["learn"] * 3 + ["test", "control"] * 3, \
+            f"gen{gen} arm order broken: {arms}"
+    g1_learn = [r for r in rows_r if r["gen"] == 1 and r["arm"] == "learn"]
+    assert all(r["task"] == "MiniHack-Room-15x15-v0" for r in g1_learn), \
+        "gen1 learn level must be Room-15x15"
+    for gen in (2, 3):
+        gl = [r for r in rows_r if r["gen"] == gen and r["arm"] == "learn"]
+        assert all(r["task"] == "MiniHack-Corridor-R2-v0" for r in gl), \
+            f"gen{gen} learn level must be Corridor-R2"
+    holdouts = [r for r in rows_r if r["arm"] in ("test", "control")]
+    assert all(r["task"] == "MiniHack-Corridor-R2-v0" for r in holdouts)
+    # paired seeds: test ep i and control ep i share the layout per gen
+    for gen in (1, 2, 3):
+        for i in range(3):
+            t = [r["seed"] for r in rows_r
+                 if r["gen"] == gen and r["arm"] == "test" and r["ep"] == i]
+            c = [r["seed"] for r in rows_r
+                 if r["gen"] == gen and r["arm"] == "control" and r["ep"] == i]
+            assert t and c and t[0] == c[0], f"gen{gen} ep{i} holdout seeds not paired"
+    seeds_r = [r["seed"] for r in rows_r]
+    # 27 rows but 18 distinct layouts: each test/control PAIR deliberately
+    # shares one seed (9 learn + 9 holdout layouts). Anything else is a bug.
+    assert len(set(seeds_r)) == 18, \
+        f"unexpected layout count: {len(set(seeds_r))} distinct seeds (want 18)"
+    assert not (set(seeds_r) & FORBIDDEN_SEEDS), \
+        "design R seed collides with a pilot/retest layout"
+    learn_seeds = {r["seed"] for r in rows_r if r["arm"] == "learn"}
+    assert not (learn_seeds & {r["seed"] for r in holdouts}), \
+        "learn seed overlaps a holdout layout (must be disjoint)"
+    # resume of design R: zero new rows
+    ladder_r2 = Ladder(args_r, factory, lesson_factory,
+                       results=out / "results-offline-r.jsonl",
+                       memory=out / "memory-offline-r.json", tag="offlineR-",
+                       enable_breaker=False)
+    ladder_r2.run()
+    assert len(ladder_r2.log.rows) == 27, "design R resume must not duplicate rows"
+    print("offline design R: PASS (27 episodes, arm order, paired+unique seeds, "
+          "no pilot/retest reuse, resume dedup)")
+
+    # -- 5. budget gate: attempts capped mid-run, resume finishes the rest
+    args_b = argparse.Namespace(gens=1, learn=3, test=0, max_steps=6,
+                                levels=list(DEFAULT_LEVELS), learn_levels=None,
+                                holdout_level=None, gen3_learn=None,
+                                gen3_test=None, budget=2, max_tokens=4096)
+    ladder_b = Ladder(args_b, factory, lesson_factory,
+                      results=out / "results-offline-budget.jsonl",
+                      memory=out / "memory-offline-budget.json", tag="offlineB-",
+                      enable_breaker=False)
+    try:
+        ladder_b.run()
+        raise AssertionError("budget gate did not trip")
+    except SystemExit as exc:
+        assert "budget exhausted" in str(exc), f"wrong budget message: {exc}"
+    ladder_b2 = Ladder(args_b, factory, lesson_factory,
+                       results=out / "results-offline-budget.jsonl",
+                       memory=out / "memory-offline-budget.json", tag="offlineB-",
+                       enable_breaker=False)
+    ladder_b2.args = argparse.Namespace(**{**vars(args_b), "budget": None})
+    ladder_b2.run()
+    assert len(ladder_b2.log.rows) == 3, "resume after budget halt must finish 3 slots"
+    print("offline budget gate: PASS (halt at cap, resume completes)")
     print("OFFLINE PIPELINE: ALL PASS")
 
 
@@ -734,7 +845,16 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=None,
                     help="max episode attempts for this invocation (incl. invalid reruns)")
     ap.add_argument("--levels", default=",".join(DEFAULT_LEVELS),
-                    help="comma-separated env ids, easy -> hard; need gens+1")
+                    help="comma-separated env ids, easy -> hard; need gens+1 "
+                         "(linear ladder mode; ignored by design R args below)")
+    ap.add_argument("--learn-levels", default=None,
+                    help="design R: comma-separated learn level, one per gen")
+    ap.add_argument("--holdout-level", default=None,
+                    help="design R: single holdout level for every gen")
+    ap.add_argument("--gen3-learn", type=int, default=None,
+                    help="shrink: learn episodes for the LAST generation only")
+    ap.add_argument("--gen3-test", type=int, default=None,
+                    help="shrink: test AND control episodes for the LAST gen only")
     ap.add_argument("--memory", default=str(RUN_DIR / "ladder-memory.json"))
     ap.add_argument("--results", default=str(RUN_DIR / "results.jsonl"))
     ap.add_argument("--pilot", action="store_true",
@@ -751,6 +871,8 @@ def main() -> None:
     args = ap.parse_args()
     args.levels = [s.strip() for s in args.levels.split(",") if s.strip()]
     args.pilot_levels = [s.strip() for s in args.pilot_levels.split(",") if s.strip()]
+    args.learn_levels = ([s.strip() for s in args.learn_levels.split(",") if s.strip()]
+                         if args.learn_levels else None)
     if args.offline_test:
         run_offline_test(args)
     elif args.pilot:

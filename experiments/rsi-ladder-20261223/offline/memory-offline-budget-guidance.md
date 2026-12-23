@@ -1,0 +1,2 @@
+- offline placeholder rule: prefer the move that closes distance to the '>' tile
+- offline placeholder rule: stop repeating a direction that just bumped into a wall
