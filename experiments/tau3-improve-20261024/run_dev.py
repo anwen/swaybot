@@ -21,6 +21,10 @@ Episode validity: any task whose agent had a failed model call
 fallback action) is marked "invalid": true in its results row and is
 EXCLUDED from the summary denominator. Invalid episodes measure
 infrastructure, not the agent; old result files are not retro-fixed.
+The same applies to NL-assertion judge failures (the judge could not
+produce a complete verdict): judge_failures > 0 marks the row invalid.
+Rows from runs without judge failures keep the exact historical shape
+(judge_failures is only written when nonzero).
 
 Call guard (default off): set SWAYBOT_TAU3_CALL_GUARD=ids,names,give (or
 "all") to enable the deterministic guard; each row records the per-switch
@@ -65,6 +69,7 @@ def _setup(domain: str, retrieval: str | None):
     from benchmarks.tau3bench import registry  # noqa: F401
     from benchmarks.tau3bench.adapter import set_current_task, take_model_failures
     from benchmarks.tau3bench.call_guard import take_guard_counts
+    from benchmarks.tau3bench.judge import take_judge_failures
     from tau2.data_model.simulation import TextRunConfig
     from tau2.run import get_tasks, run_single_task
 
@@ -85,7 +90,8 @@ def _setup(domain: str, retrieval: str | None):
         )
 
     tasks = {t.id: t for t in get_tasks(domain)}
-    return make_config, run_single_task, tasks, set_current_task, take_model_failures, take_guard_counts
+    return (make_config, run_single_task, tasks, set_current_task,
+            take_model_failures, take_guard_counts, take_judge_failures)
 
 
 def _dump_reward_info(info) -> dict:
@@ -124,6 +130,7 @@ def result_row(
     reward: float,
     seconds: float,
     model_failures: int = 0,
+    judge_failures: int = 0,
     guard_counts: dict[str, int] | None = None,
     error: str | None = None,
 ) -> dict:
@@ -132,20 +139,26 @@ def result_row(
     ``model_failures > 0`` marks the episode invalid: part of the agent's
     decisions were fallback actions substituted by the brain after the
     model backend died (retries exhausted), so the reward would measure
-    infrastructure noise, not the agent. Invalid episodes are excluded
-    from summary denominators (see summarize()).
+    infrastructure noise, not the agent. ``judge_failures > 0`` marks it
+    invalid for the same reason one level up: the NL-assertion judge could
+    not produce a complete verdict, so the NL reward component (and with
+    it the whole reward) measures judge failure. Invalid episodes are
+    excluded from summary denominators (see summarize()).
 
     ``guard_counts`` records the call-guard interventions for the episode
     (switch -> count); it is added to the row only when non-empty, so
     guard-off runs keep the exact row shape of the official stack.
+    ``judge_failures`` likewise is written only when nonzero.
     """
     row = {
         "task": task,
         "reward": reward,
         "seconds": seconds,
         "model_failures": model_failures,
-        "invalid": model_failures > 0,
+        "invalid": model_failures > 0 or judge_failures > 0,
     }
+    if judge_failures:
+        row["judge_failures"] = judge_failures
     if guard_counts:
         row["guard_counts"] = dict(guard_counts)
     if error:
@@ -156,20 +169,26 @@ def result_row(
 def summarize(rows: list[dict]) -> dict:
     """Aggregate result rows.
 
-    New convention: invalid episodes (model-call failures) do not enter the
-    denominator at all — they are reported separately.
+    New convention: invalid episodes (model-call failures or judge
+    failures) do not enter the denominator at all — they are reported
+    separately. ``invalid_judge`` is only present when at least one episode
+    failed on the judge, so judge-free runs keep the historical shape.
     """
     valid = [r for r in rows if not r.get("invalid")]
     invalid = [r for r in rows if r.get("invalid")]
+    invalid_judge = [r for r in invalid if r.get("judge_failures")]
     avg = sum(r["reward"] for r in valid) / len(valid) if valid else 0.0
     passes = sum(1 for r in valid if r["reward"] >= 1.0)
-    return {
+    summary = {
         "tasks": len(rows),
         "valid": len(valid),
         "invalid": len(invalid),
         "passes": passes,
         "avg_valid": round(avg, 4),
     }
+    if invalid_judge:
+        summary["invalid_judge"] = len(invalid_judge)
+    return summary
 
 
 def main() -> None:
@@ -186,8 +205,10 @@ def main() -> None:
     args = ap.parse_args()
 
     retrieval = None if args.retrieval == "none" else args.retrieval
-    (make_config, run_single_task, tasks,
-     set_current_task, take_model_failures, take_guard_counts) = _setup(args.domain, retrieval)
+    (make_config, run_single_task, tasks, set_current_task,
+     take_model_failures, take_guard_counts, take_judge_failures) = _setup(
+        args.domain, retrieval
+    )
 
     ids = list(args.tasks)
     if args.tasks_file:
@@ -217,36 +238,44 @@ def main() -> None:
             reward = float(getattr(info, "reward", 0.0)) if info else 0.0
             seconds = round(time.perf_counter() - t0, 1)
             model_failures = take_model_failures(tid)
+            judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
             dump = {
                 "task": tid,
                 "reward": reward,
                 "seconds": seconds,
                 "model_failures": model_failures,
-                "invalid": model_failures > 0,
+                "invalid": model_failures > 0 or judge_failures > 0,
                 "reward_info": _dump_reward_info(info),
                 "messages": _dump_messages(result),
             }
+            if judge_failures:
+                dump["judge_failures"] = judge_failures
             row = result_row(task=tid, reward=reward, seconds=seconds,
                              model_failures=model_failures,
+                             judge_failures=judge_failures,
                              guard_counts=guard_counts)
         except Exception as exc:  # noqa: BLE001
             print(f"[{args.label}] {tid}: ERROR {type(exc).__name__}: {exc}", flush=True)
             reward = 0.0
             seconds = round(time.perf_counter() - t0, 1)
             model_failures = take_model_failures(tid)
+            judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
             dump = {
                 "task": tid,
                 "reward": 0.0,
                 "seconds": seconds,
                 "model_failures": model_failures,
-                "invalid": model_failures > 0,
+                "invalid": model_failures > 0 or judge_failures > 0,
                 "error": f"{type(exc).__name__}: {exc}",
                 "messages": [],
             }
+            if judge_failures:
+                dump["judge_failures"] = judge_failures
             row = result_row(task=tid, reward=0.0, seconds=seconds,
                              model_failures=model_failures,
+                             judge_failures=judge_failures,
                              guard_counts=guard_counts,
                              error=f"{type(exc).__name__}: {exc}")
         (tdir / f"{tid}.json").write_text(
@@ -255,18 +284,26 @@ def main() -> None:
         with rfile.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         rows.append(row)
-        invalid_note = " [INVALID: model call failed]" if row["invalid"] else ""
+        if model_failures:
+            invalid_note = " [INVALID: model call failed]"
+        elif judge_failures:
+            invalid_note = " [INVALID: judge failed]"
+        else:
+            invalid_note = ""
         guard_note = (
             f" guard={guard_counts}" if any(guard_counts.values()) else ""
         )
         print(f"[{args.label}] {tid}: reward={reward:.2f} "
-              f"({dump['seconds']}s, model_failures={model_failures})"
+              f"({dump['seconds']}s, model_failures={model_failures}, "
+              f"judge_failures={judge_failures})"
               f"{guard_note}{invalid_note}",
               flush=True)
 
     s = summarize(rows)
+    cause = f", judge: {s['invalid_judge']}" if s.get("invalid_judge") else ""
     print(f"== {args.label}: passes/valid = {s['passes']}/{s['valid']} "
-          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}) ==", flush=True)
+          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}{cause}) ==",
+          flush=True)
 
 
 if __name__ == "__main__":

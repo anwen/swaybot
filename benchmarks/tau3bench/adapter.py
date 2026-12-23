@@ -204,6 +204,11 @@ def set_current_task(task_id: str) -> None:
     _CURRENT_TASK_ID = task_id or ""
 
 
+def current_task_id() -> str:
+    """The runner-declared task id ("" when none declared)."""
+    return _CURRENT_TASK_ID
+
+
 def record_model_failure(step: int, error: str = "") -> None:
     """Count one failed model call for the current task and log the event."""
     key = _CURRENT_TASK_ID or "<unknown>"

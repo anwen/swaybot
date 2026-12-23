@@ -85,8 +85,9 @@ def main() -> None:
     from run_dev import summarize  # noqa: E402  (path set above)
 
     s = summarize(rows)
+    cause = f", judge: {s['invalid_judge']}" if s.get("invalid_judge") else ""
     print(f"banking_knowledge full run: passes/valid = {s['passes']}/{s['valid']} "
-          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}) "
+          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}{cause}) "
           f"(lanes rc={rc})", flush=True)
 
 
