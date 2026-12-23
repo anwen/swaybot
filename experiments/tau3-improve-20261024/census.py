@@ -38,7 +38,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # official transcripts + results live only in the main worktree (untracked);
 # this census only READS them.
-MAIN = Path("/Users/askender/aix1/swaybot/experiments/tau3-improve-20261024")
+# The official transcripts are untracked, so they only exist in the checkout
+# where the runs were made. Point SWAYBOT_TAU3_DIR there when this script
+# lives somewhere else (e.g. in a git worktree).
+MAIN = Path(os.environ.get("SWAYBOT_TAU3_DIR") or HERE)
 TRANSCRIPTS = {
     "lane1": MAIN / "transcripts" / "full-lane1",
     "lane2": MAIN / "transcripts" / "full-lane2",
@@ -49,8 +52,8 @@ RESULTS = {
 }
 # other runs of the same 97 tasks (or subsets) for stability cross-check
 OTHER_RUNS = {
-    "v7f-lane1": MAIN / "results-full-lane1-v7f.jsonl.bak",
-    "v7f-lane2": MAIN / "results-full-lane2-v7f.jsonl.bak",
+    "v7f-lane1": MAIN / "results-full-lane1-v7f.jsonl",
+    "v7f-lane2": MAIN / "results-full-lane2-v7f.jsonl",
     "v9-lane1": HERE / "results-v9-lane1.jsonl",
     "v9-lane2": HERE / "results-v9-lane2.jsonl",
     "v9-rest1": HERE / "results-v9-rest1.jsonl",
