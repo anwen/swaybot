@@ -116,9 +116,10 @@
 ## 6. 复现
 
 ```bash
-SWAYBOT_TAU3_DIR=/Users/askender/aix1/swaybot/experiments/tau3-improve-20261024 \
+# transcripts 未入库，只存在于做正式跑的那个检出里；从别的检出（如 git worktree）回放时：
+SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
   $PY experiments/tau3-improve-20261024/guard_replay.py        # 重建 guard-replay.jsonl + 汇总
 TAU2_DATA_DIR=~/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master \
-  $PY -m pytest -q --no-header -p no:cacheprovider             # 598 passed
+  $PY -m pytest -q --no-header -p no:cacheprovider             # 603 passed（合并时）
 UPDATE_GOLDEN=1 $PY -m pytest tests/test_tau3_call_guard.py    # 仅当有意改文案时
 ```
