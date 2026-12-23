@@ -33,28 +33,34 @@
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
-- 测试：在 py312 环境里跑，基线 **491 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **570 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（修复见 `agent/ratelimit` 分支）。
 - **并行工作流**：每个子代理一个 git worktree（`.worktrees/<名字>`，分支 `agent/<名字>`，`.env` 软链接到主工作树）。代理只在自己的分支提交；编排者跑全量测试、把分支变基到 main 后快进合并。`.worktrees/` 已 gitignore。
+- **密钥防线（2026-10-23 泄露事故后建立）**：`swaybot/secrets.py` 在工具结果产生处（shell）和全部 JSON/JSONL 写入口（`storage.py` 的三个写方法、rollout 记录器）按值抹除环境里的密钥值。落盘文本不要绕过 storage 后端直写文件。提交前扫描：`python3 scripts/scan_secrets.py`。hook 已安装（`./scripts/install_hooks.sh`，加 `remove` 卸载）：pre-commit 扫暂存文件，pre-push 扫将要推送的全部 blob。**历史里仍有一个泄露过的旧 blob，所以历史改写之前 pre-push 会拦截一切推送——这是设计使然，不要用 `--no-verify` 绕过。**
+- **台账证据检查**：`python3 scripts/check_ledger.py`（也是测试 `tests/test_ledger_evidence.py`）。BENCHES.md 每行引用的证据路径必须存在，且至少有一个是已入库的；只引用 transcript 目录不算。
+- **无效局约定**：模型调用彻底失败时 `LLMBrain.think` 会把 `metadata["model_failed"]` 置为 True（`metadata["error"]` 在重试成功后不清除，不能作判据）。runner 遇到它应把该局记为 invalid：不计入分母，同 seed 重跑最多 2 次。tau3 的 `run_dev.py` / `run_full.py` 已实现（结果行里的 `model_failures` / `invalid`）。
+- **实验布局要可重放**：MiniHack 用 `make_env(task, seed=k)`——`env.reset(seed=)` 不控制 NetHack 引擎的随机数。tau3 的逐题结果文件必须入库。
 
 ## 项目现状快照（2026-12-24）
 
-- 远端停在 `157d99d`，其后的本地提交**均未推送**。`2450aca` 更正了台账与报告里"我们 0.196 已超 Gemini-3-Flash-high"的定位（不成立），`57d6846` 加了 tau3 指导文本的 23 个 golden 快照测试（`tests/test_tau3_prompt_snapshots.py`，改任何措辞都会表现为有意的 golden diff）。
-- **已知可复现性缺口**：`e46af1d`（harness 算格子 7 步通关 Wield）只提交了 REPORT.md，产出它的脚本不在仓库；codemode 在 Wield 上的结果没有结果文件。全量审计进行中——在补上之前，引用这两条结论时要注明"不可复现"。
-- tau3 正式成绩（glm-5.3-flash，v7 栈 + 100 步）：banking_knowledge **单次 0.165（16/97）**；0.196 是跨次折算值，不是单次实测，**不得**拿它与官方 pass^1 表比较（官方用户模拟器为 GPT-5.2-low，我方为 glm-5.3-flash）；airline 0.800、retail 0.450-0.550、telecom 小样本满分。单次评测噪声带 ±2-3 题（用户模拟器路径分岔）。
-- **跨基准统一结论**：把不稳定的符号/空间计算外包给确定性代码（harness 算格子 7 步通关 Wield，模型脑内数格子 0 通关），模型负责语义决策；harness 与知识补不了模型的基础执行能力缺口。
-- codemode（模型每步自写代码）对 glm-5.3-flash 不可靠（>50% 代码无 print/报错），留给更强模型档重测。
-- 知识/记忆的边界已用实验钉死：tau3 剩余失败是执行能力而非知识缺口（知识注入 0/20 翻转）；NetHack Room 上经验注入有效（1/4→4/4，步数 -39%），MazeExplore 上记忆与知识均无效。
-- 根目录的 `run-*.log` 与 experiments 下 `*.bak`/`ids-*`/临时结果为运行残留，可清理或归档，勿误提交。
+- 远端停在 `157d99d`，其后的本地提交**均未推送**。
+- **待用户处理的安全事项**
+  1. **吊销旧 API key**：2026-10-23 泄露的那把 key（标准端点 `api/paas/v4`）至今仍能通过鉴权（余额为零），并随 `experiments/life-20261023/run9-data/runs.jsonl` 在公开远端存在。main 顶端已抹除（提交 `4df9da9`），但历史里的 blob `3d37441f96d9` 仍在；历史改写与强推需要用户授权。授权后的做法：在全新克隆里用 `git filter-repo --replace-text` 把该值替换成占位符（替换表从坏 blob 生成，用完即删），重打 v0.4.0 / v0.5.0 标签，再强推；之后所有旧克隆与 worktree 分支都要重新变基。
+  2. 已入库的实验数据文件里有约 960 处 `/Users/askender/...` 路径和少量内网 IP（证据文件），是否脱敏由用户决定。
+- tau3 banking_knowledge：单次 0.165（16/97）。0.196 是折算值，**不得**与官方 pass^1 表比较（官方用户模拟器为 GPT-5.2-low，我方为 glm-5.3-flash）；airline 0.800、retail 0.450-0.550、telecom 小样本满分。
+- **tau3 失败普查**（`experiments/tau3-improve-20261024/CENSUS.md`）：81 败中"参数组装"只是 20 题的唯一障碍；主导机制是所需工具/动作从未建立（58 题），失败集中在长任务（golden 动作 ≥9 的通过率 4%）；73 题在 8 次跑批里从未通过；两次完整 v7 跑总分相同但逐题一致率只有 85.6%。
+- **跨基准结论**：把不稳定的符号/空间计算交给确定性代码，模型负责语义决策。NetHack 上的可复现证据是 `benchmarks/nethack/navigation.py` 与 `experiments/nethack-modes-20261223/`（离线、零 LLM 调用，calc 模式 13 局全胜）。此前那份"7 步通关"的日志没有脚本，以新 runner 的结果为准。
+- **已被审计更正、不要再引用的旧结论**：Eat"修复后 8/8"（之后一次重跑是 0/4、1/4）；Corridor-R2"修复前 0/12"（实为 1/12）；机制族普查"4/17"（实为 16 族 3 PASS）；thinking"耗时 2.1 倍"（实为 1.34 倍）；2026-08-12 四行的分数（逐题重算为 0.25 / 0.30 / 0.55 / 0.20）。详见 BENCHES.md 的更正标注与各 REPORT 末尾的更正小节。
+- 进行中（2026-12-24）：NetHack calc 模式实测（上限 84 局）、RSI 难度阶梯实测（上限 33 局）、tau3 调用守卫（默认关闭，先做离线回放）。
 
 ## 授权与当前优先级
 
 - 2026-12-23 用户要求"派出尽可能多的子代理推进这个项目"，次日确认继续。实测类实验要设预算上限（局数 × 步数）并在启动时告知用户；**推送仍需单独授权**。
-- 当前优先级（2026-12-23 给用户的建议，按序）：
-  1. 记录可信——对比口径已更正；待做：台账每行必须指向已提交的脚本与结果文件，并由检查器验证。
-  2. 模型调用不得静默降级——限流重试，加上"一局里有调用失败即记无效并重跑"的 runner 规则。
-  3. 把"计算放代码里"推广到 tau3（先看 banking 失败普查的结论）。
+- 当前优先级（按序）：
+  1. 记录可信——对比口径已更正，证据文件已入库，`check_ledger.py` 与测试守住。
+  2. 模型调用不得静默降级——限流重试、失败标记、无效局约定已落地。
+  3. tau3，按普查给出的杠杆排序：(a) 确定性调用守卫（实体 ID 校验、工具名校验、give 参数规范化——纯参数类 20 题，上界约 +0.21）；(b) 工具发现与流程完成度（58 题涉及，现实可达约 20-25 题）；(c) 产品对比与利息的确定性计算器。
   4. 在有提升空间的难度阶梯上做带对照的多代自我改进实验。
-  5. 压噪声（重复 3 次、补报 pass^2）；固定快筛集与调用缓存；推送前密钥扫描；给核心规模设预算。
+  5. 压噪声（重复 3 次、补报 pass^2）；固定快筛集与调用缓存；给核心规模设预算。
