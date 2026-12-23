@@ -16,7 +16,7 @@
 
 **栈的当前定位**：tau3 banking_knowledge 单次 **0.165**（16/97，v7 栈 + 100 步，正式口径），单次噪声带 ±2-3 题；0.196 是跨次折算值，且不与官方 pass^1 表并列（用户模拟器不同）。81 败的主导机制是"所需工具/动作从未建立"（58/81 涉及，33 题无任何参数错误），集中在长任务——见 `experiments/tau3-improve-20261024/CENSUS.md`。其中是否夹着检索/harness 缺口（所需工具的命名文档没被检索到）由离线分析 `experiments/tau3-improve-20261024/DOCGAP.md` 回答；调用守卫的离线回放（`GUARD.md`）已把"纯参数类"的上界收窄：多数是"用会话里见过的真实 ID 挑错对象"，守卫够不到。
 
-**测量仪器（优先于任何分数）**：retail 按 `DB × NL_ASSERTION` 计分，原始分数 0.450 / 0.550 主要是评审故障——harness 的 `_coerce_judge_json` 去掉 markdown 围栏、校验成功却没写回，而模型加不加围栏是随机的，所以带断言的 10 题里分别有 7 题、6 题被兜底记成"不满足"。**已修复**（`benchmarks/tau3bench/judge.py`，评审失败记无效），对同批轨迹的重评是 **0.650 / 0.700**（测量更正，不是新跑；`experiments/tau3-judge-20261224/`）。用修复后的栈重跑 retail 才是 retail 的新基线；评审失败一律记无效（BENCHES.md 记新行规则 7）。
+**测量仪器（优先于任何分数）**：retail 按 `DB × NL_ASSERTION` 计分，原始分数 0.450 / 0.550 主要是评审故障——harness 的 `_coerce_judge_json` 去掉 markdown 围栏、校验成功却没写回，而模型加不加围栏是随机的，所以带断言的 10 题里分别有 7 题、6 题被兜底记成"不满足"。**已修复**（`benchmarks/tau3bench/judge.py`，评审失败记无效），对同批轨迹的重评是 **0.650 / 0.700**（测量更正，不是新跑；`experiments/tau3-judge-20261224/`）。用修复后的栈在当前 main 上重跑 retail 3 次，**新基线 0.767**（17/15/14 题 / 20；13 题三次全过，100 与 105 三次全败，5 题翻转）——`results-jfix-retail*.jsonl`；评审失败一律记无效（BENCHES.md 记新行规则 7）。
 
 **开放方向**：
 
