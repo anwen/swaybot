@@ -7,12 +7,22 @@ than eyeballed:
 
   main metric  paired conversion difference over the 12 strict tasks
                = #(B passes where A fails) - #(A passes where B fails)
-  win          diff >= +4 AND zero of the 5 sentinel tasks flip to fail
+  win          diff >= +4 and a clear sentinel gate (see below)
   ambiguous    diff in {+1, +2, +3}: do not merge, rerun the strict 12 A/B
   negative     diff <= 0: keep the switch off by default, record as-is
-  never ship   more than 1 sentinel task flips to fail, whatever the diff;
-               a single sentinel flip also blocks shipping (the rule text:
-               win requires ZERO sentinel flips)
+
+The sentinel gate is read by the AMENDED rule (PRODUCTCALC.md section 10,
+"判读修订", recorded before the first episode ran): net sentinel loss =
+#(sentinel A pass -> B fail) - #(sentinel A fail -> B pass).
+  net >= 0     gate clear
+  net = -1     a win is provisional; the full-run confirmation is mandatory
+  net <= -2    BLOCKED: rerun the 5 sentinel pairs before deciding
+The original rule (ANY sentinel A-pass-B-fail blocks, >1 = never ship) is
+still computed and printed next to the amended one. It is not used because
+4 of the 5 sentinels pass in only 1-3 of the 7 full banking runs: with
+run-to-run noise alone it blocks ~66% of the time, so it could not tell a
+real win from a coin flip. A win never ships by itself either way: it only
+unlocks the full banking run with the switch on.
 
 Helper usage is attributed, not judged: treatment episodes where the model
 never called the helper are valid outcomes ("calc_not_called"), counted in
@@ -44,7 +54,8 @@ SENTINEL = ["task_001", "task_007", "task_025", "task_016", "task_050"]
 GROUP = {t: "strict" for t in STRICT} | {t: "sentinel" for t in SENTINEL}
 CONTROL, TREATMENT = "A", "B"
 
-WIN_DIFF = 4  # pre-registered: diff >= +4 with zero sentinel flips
+WIN_DIFF = 4  # pre-registered: diff >= +4 on the strict tasks
+SENTINEL_NET_FLOOR = -2  # amended: net sentinel loss at or below this blocks
 
 
 def load(path: Path) -> list[dict]:
@@ -68,6 +79,42 @@ def calc_total(row: dict | None) -> int:
     if row is None:
         return 0
     return sum((row.get("product_calc_calls") or {}).values())
+
+
+def verdicts(diff: int, down: list[str], up: list[str]) -> tuple[str, str]:
+    """(amended verdict, original verdict) for one fully scored A/B.
+
+    *down* = sentinel tasks that pass in A and fail in B, *up* = the reverse.
+    Both rules share the main metric; they differ only in the sentinel gate.
+    """
+    if len(down) > 1:
+        original = "NEVER SHIP: more than 1 sentinel task flipped to fail"
+    elif down:
+        original = ("BLOCKED: a sentinel task flipped to fail "
+                    f"({', '.join(down)}); shipping requires zero")
+    elif diff >= WIN_DIFF:
+        original = "WIN: switch the default on"
+    elif diff >= 1:
+        original = "AMBIGUOUS: rerun the strict 12 A/B before deciding"
+    else:
+        original = "NEGATIVE: keep the switch off by default"
+
+    net = len(up) - len(down)
+    if diff <= 0:
+        amended = "NEGATIVE: keep the switch off by default"
+        if net <= SENTINEL_NET_FLOOR:
+            amended += f" (sentinel net loss {-net}: worth a look, nothing to ship)"
+    elif net <= SENTINEL_NET_FLOOR:
+        amended = (f"BLOCKED: sentinel net loss {-net} "
+                   f"({len(down)} down, {len(up)} up); "
+                   "rerun the 5 sentinel pairs before deciding")
+    elif diff >= WIN_DIFF:
+        amended = ("WIN: go to the full-run confirmation" if net == 0 else
+                   "WIN, provisional: 1 net sentinel loss; the full-run "
+                   "confirmation must re-check every occasionally passing task")
+    else:
+        amended = "AMBIGUOUS: rerun the strict 12 A/B before deciding"
+    return amended, original
 
 
 def judge(rows: list[dict]) -> dict:
@@ -98,26 +145,21 @@ def judge(rows: list[dict]) -> dict:
               if t["group"] != "sentinel" and t["control"] and not t["treatment"]]
     regressions = [t["task"] for t in scored
                    if t["group"] == "sentinel" and t["control"] and not t["treatment"]]
+    reverse_flips = [t["task"] for t in scored
+                     if t["group"] == "sentinel" and t["treatment"] and not t["control"]]
     not_called = [t["task"] for t in scored
                   if t["group"] != "sentinel" and t["treatment"] is False
                   and t["calc_not_called"]]
     diff = len(conversions) - len(losses)
-    if len(regressions) > 1:
-        verdict = "NEVER SHIP: more than 1 sentinel task flipped to fail"
-    elif regressions:
-        verdict = ("BLOCKED: a sentinel task flipped to fail "
-                   f"({', '.join(regressions)}); shipping requires zero")
-    elif diff >= WIN_DIFF:
-        verdict = "WIN: switch the default on"
-    elif diff >= 1:
-        verdict = "AMBIGUOUS: rerun the strict 12 A/B before deciding"
-    else:
-        verdict = "NEGATIVE: keep the switch off by default"
+    verdict, original_verdict = verdicts(diff, regressions, reverse_flips)
     return {
         "table": table, "missing": missing, "conversions": conversions,
         "losses": losses, "regressions": regressions,
+        "reverse_flips": reverse_flips,
+        "sentinel_net": len(reverse_flips) - len(regressions),
         "not_called": not_called,
-        "diff": diff, "verdict": verdict, "episodes": len(rows),
+        "diff": diff, "verdict": verdict, "original_verdict": original_verdict,
+        "episodes": len(rows),
         "invalid": sum(1 for r in rows if r.get("invalid")),
     }
 
@@ -143,7 +185,9 @@ def main() -> None:
               f"{','.join(t['reasons'])}")
     print(f"\nconversions (A fail -> B pass): {result['conversions']}")
     print(f"losses      (A pass -> B fail): {result['losses']}")
-    print(f"sentinel regressions          : {result['regressions']}")
+    print(f"sentinel regressions (A pass -> B fail): {result['regressions']}")
+    print(f"sentinel reverse flips (A fail -> B pass): {result['reverse_flips']}")
+    print(f"sentinel net (reverse flips - regressions): {result['sentinel_net']:+d}")
     print(f"strict tasks where B never called the helper: {result['not_called']}")
     print(f"paired conversion difference  : {result['diff']:+d}")
     print(f"missing pairs (no valid arm)  : {result['missing']}")
@@ -156,7 +200,8 @@ def main() -> None:
         print("NOTE: missing pairs are excluded from the difference; resolve "
               "them before acting.")
         return
-    print(f"\nVERDICT: {result['verdict']}")
+    print(f"\nVERDICT (amended rule, recorded before episode 1): {result['verdict']}")
+    print(f"original pre-registration would have said: {result['original_verdict']}")
 
 
 if __name__ == "__main__":

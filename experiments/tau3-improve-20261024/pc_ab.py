@@ -208,15 +208,25 @@ def run_episodes(plan: list[dict]) -> None:
     os.environ.setdefault("SWAYBOT_MAX_STEPS", str(MAX_STEPS))
     # max_tokens is NOT set anywhere: both arms use the registry default
     # 16384 — the official stack. The only difference is the switch itself.
-    prior_switch = os.environ.get(product_calc_env())
+    #
+    # _setup MUST come before any benchmarks.tau3bench import (that includes
+    # product_calc_env()): it sets TAU2_DATA_DIR, and the package __init__
+    # imports tau2, which reads that variable at import time. Imported first,
+    # tau2 falls back to a data directory that does not exist and the task
+    # table no longer contains our ids (the first launch died on this).
     (make_config, run_single_task, tasks, set_current_task,
      take_model_failures, take_guard_counts, take_judge_failures,
      take_kb_preserve_counts) = run_dev._setup(DOMAIN, RETRIEVAL)
     from benchmarks.tau3bench.product_calc import take_product_calc_counts
+    prior_switch = os.environ.get(product_calc_env())
 
     unknown = [t for t in {ep["task"] for ep in plan} if t not in tasks]
     if unknown:
-        sys.exit(f"unknown task ids: {sorted(unknown)}")
+        sys.exit(
+            f"unknown task ids: {sorted(unknown)} "
+            f"(TAU2_DATA_DIR={os.environ.get('TAU2_DATA_DIR')!r}, "
+            f"{len(tasks)} tasks loaded, first ids {sorted(tasks)[:3]})"
+        )
     TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
 
     try:

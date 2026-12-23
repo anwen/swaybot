@@ -38,9 +38,9 @@
 - **NL 评审陷阱（2026-12-24 发现）**：retail 按 `DB × NL_ASSERTION` 计分，NL 部分由 LLM 评审给出，harness 把 tau2 写死的 gpt-4.1 改映射到同一个 glm-5.3-flash。tau2 的评审调用不带 `max_tokens`、不带 thinking 参数，并要求严格 JSON（`expectedOutcome` / `metExpectation` / `reasoning`）。`benchmarks/tau3bench/__init__.py` 里有两处静默兜底：解析异常被 `_safe_eval_nl` 记成 `met=False` + `"judge parse error"`（**虚假失败**）；调用失败或内容为空时返回 `{"results": []}`，而 tau2 对空结果判"全部满足"（**虚假通过**）。两次 retail 跑批里带断言的 10 题分别有 7 题、6 题中招。**评审失败必须记无效，不能记 0，也不能当通过。**
   **已修复并合并**：根因是旧 `_coerce_judge_json` 去掉围栏、校验成功，却没把去掉围栏的文本写回。现在评审路径在 `benchmarks/tau3bench/judge.py`（调用关 thinking、`max_tokens` ≥ 4096、宽容解析、完整性校验、最多 3 次重试），重试循环与模型改映射在 `gateway.py`；仍失败则登记 `judge_failures`，`run_dev.py` / `run_full.py` 把该局记为 invalid。注意 tau2 是以 `cls.evaluate_nl_assertions(...)` 调用评审器的——给评审器打补丁时别漏了 `cls` 参数（整合时踩过，回归测试见 `tests/test_tau3_nl_judge.py::TestTau2Entrypoint`）。修复后对两轮 retail 历史轨迹的重评：v100 13/20、sample 14/20（BENCHES.md 2026-12-24 重评行；测量更正，不是新跑）。
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
-- `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。
+- `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。2026-12-24 又坑了 `pc_ab.py`：`benchmarks/tau3bench/__init__.py` 一导入就 `import tau2`，所以**任何 `benchmarks.tau3bench.*` 的导入都必须排在 `run_dev._setup()` 之后**（它负责设这个变量）；`--dry-run` 不走这条路，事前检查检不出来。症状是 tau2 回退到不存在的数据目录、任务表里没有我们的题号（`unknown task ids`），好在开跑前就退出、不消耗调用。已根治：包 `__init__` 在变量未设且 modelscope 快照存在时补默认值（`tests/test_tau3_data_dir.py`）；新 runner 仍建议在命令里显式设置。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
-- 测试：在 py312 环境里跑，基线 **714 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **727 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。

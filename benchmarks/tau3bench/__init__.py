@@ -14,6 +14,18 @@ from __future__ import annotations
 import os
 from typing import Any
 
+# tau2 reads TAU2_DATA_DIR when it is first imported. Importing this package
+# before the caller had a chance to set the variable (run_dev._setup does,
+# but only if it runs first) made tau2 fall back to a data directory that
+# does not exist, and the task table silently held none of our task ids.
+# Default to the modelscope snapshot when it is installed; any other setup
+# is left exactly as it was.
+_MODELSCOPE_SNAPSHOT = os.path.expanduser(
+    "~/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master"
+)
+if "TAU2_DATA_DIR" not in os.environ and os.path.isdir(_MODELSCOPE_SNAPSHOT):
+    os.environ["TAU2_DATA_DIR"] = _MODELSCOPE_SNAPSHOT
+
 try:
     import tau2.utils.llm_utils as _tau2_llm_utils
 except ImportError:  # pragma: no cover
