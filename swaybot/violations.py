@@ -1,20 +1,18 @@
 """Violation tracking and security exceptions.
 
 This module holds the exception hierarchy (``SecurityError`` and
-subclasses) and the violation-counting layer: ``ViolationStore`` persists
-per-session violation counts, and ``SecurityManager`` records violations,
-logs them, and decides when a session has escalated. The permission
-policy lives in ``permission`` and the workspace/command guards in
-``guards``.
+subclasses) and the violation-counting layer: a ``ViolationStore``
+persists per-session violation counts, and ``SecurityManager`` records
+violations, logs them, and decides when a session has escalated. The
+permission policy lives in ``permission`` and the workspace/command
+guards in ``guards``.
 """
 
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from .logging import log_event
 from .request_context import RequestContext, current_context
-from .storage import StorageBackend, _resolve_file_backend
 
 
 class SecurityError(ValueError):
@@ -41,44 +39,6 @@ class ViolationStore(Protocol):
 
     def reset(self, session_id: str) -> None:
         ...
-
-
-class JSONViolationStore:
-    """Store violation counts in a single JSON file."""
-
-    def __init__(
-        self,
-        path: Path | str | None = None,
-        backend: StorageBackend | None = None,
-    ) -> None:
-        self.backend, self._key = _resolve_file_backend(
-            backend,
-            path,
-            Path.home() / ".swaybot",
-            "violations",
-        )
-
-    def _load(self) -> dict[str, int]:
-        data = self.backend.load(self._key)
-        if isinstance(data, dict):
-            return {k: int(v) for k, v in data.items() if isinstance(v, int)}
-        return {}
-
-    def _save(self, data: dict[str, int]) -> None:
-        self.backend.save(self._key, data)
-
-    def get(self, session_id: str) -> int:
-        return self._load().get(session_id, 0)
-
-    def set(self, session_id: str, count: int) -> None:
-        data = self._load()
-        data[session_id] = count
-        self._save(data)
-
-    def reset(self, session_id: str) -> None:
-        data = self._load()
-        data.pop(session_id, None)
-        self._save(data)
 
 
 @dataclass
