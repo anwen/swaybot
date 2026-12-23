@@ -21,13 +21,14 @@ MOVE_NAMES = ["north", "east", "south", "west", "northeast", "southeast",
 DIRECTION_WORDS = {
     "north": "k", "south": "j", "east": "l", "west": "h",
     "northwest": "y", "northeast": "u", "southwest": "b", "southeast": "n",
+    "itself": ".",  # zap-at-self; not a movement word
 }
 
 # non-movement command words -> NLE character
 COMMAND_WORDS = {
     "up": "<", "down": ">", "wait": ".", "eat": "e", "pickup": ",",
     "zap": "z", "read": "r", "open": "o", "close": "c", "search": "s",
-    "yes": "y",
+    "yes": "y", "apply": "a", "wear": "W", "put on": "P", "quaff": "q",
 }
 
 

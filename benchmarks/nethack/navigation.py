@@ -58,6 +58,7 @@ MOVE_NAMES = ["north", "east", "south", "west", "northeast", "southeast",
 DIRECTION_WORDS = {
     "north": "k", "south": "j", "east": "l", "west": "h",
     "northwest": "y", "northeast": "u", "southwest": "b", "southeast": "n",
+    "itself": ".",  # zap-at-self; never a movement target (no DELTAS entry)
 }
 
 # (dx, dy) per direction; x = column (east+), y = row (south+)
@@ -238,6 +239,14 @@ class Navigator:
         self.blocked: set[tuple[int, int]] = set()
         self.known: dict[tuple[int, int], str] = {}
         self._last_target: tuple[int, int] | None = None
+
+    def clear_target(self) -> None:
+        """Forget the routed target (it was consumed / changed glyph).
+
+        Without this, update() keeps reporting on_target for a tile that
+        no longer holds the goal (e.g. after picking the key up).
+        """
+        self._last_target = None
 
     def mark_blocked(self, x: int, y: int) -> None:
         """Call after a move toward (x, y) demonstrably did not land."""

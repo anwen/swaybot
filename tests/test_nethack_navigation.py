@@ -39,7 +39,8 @@ def grid(*rows: str) -> list[list[int]]:
 
 class TestDirectionTables:
     def test_direction_words_cover_all_moves(self):
-        assert set(DIRECTION_WORDS) == set(MOVE_NAMES)
+        assert set(MOVE_NAMES) <= set(DIRECTION_WORDS)
+        assert set(DIRECTION_WORDS) - set(MOVE_NAMES) == {"itself"}
         assert set(DELTAS) == set(MOVE_NAMES)
 
     def test_step_word_all_directions(self):

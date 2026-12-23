@@ -110,4 +110,256 @@ run: $PY verify_calc_offline.py
     step 4: 'fallback:nav'               nav=found -> nav fallback
     step 5: 'fallback:nav'               nav=found -> nav fallback
 
-RESULT: ALL WINS
+[MiniHack-KeyRoom-Fixed-S5-v0 ep0 seed1000] PHASES-OK steps=60 reward=-0.56 parse_fail=58 fallback=58
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'apply'                      nav=found
+    step 4: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step 5: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step 6: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step 7: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step 8: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step 9: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step10: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step11: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step12: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step13: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step14: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step15: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step16: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step17: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step18: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step19: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step20: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step21: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step22: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step23: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step24: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step25: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step26: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step27: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step28: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step29: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step30: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step31: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step32: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step33: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step34: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step35: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step36: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step37: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step38: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step39: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step40: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step41: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step42: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step43: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step44: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step45: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step46: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step47: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step48: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step49: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step50: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step51: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step52: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step53: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step54: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step55: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step56: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step57: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step58: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+    step59: 'fallback:wait(no-dot:first-action)' phase=1 nav=no_target -> wait(no-dot:first-action) fallback
+
+[MiniHack-KeyRoom-Fixed-S5-v0 ep1 seed1001] PHASES-OK steps=60 reward=-0.57 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'apply'                      nav=found
+    step 4: 'apply'                      phase=1 nav=found
+    step 5: 'apply'                      phase=1 nav=found
+    step 6: 'apply'                      phase=1 nav=found
+    step 7: 'apply'                      phase=1 nav=found
+    step 8: 'apply'                      phase=1 nav=found
+    step 9: 'apply'                      phase=1 nav=found
+    step10: 'apply'                      phase=1 nav=found
+    step11: 'apply'                      phase=1 nav=found
+    step12: 'apply'                      phase=1 nav=found
+    step13: 'apply'                      phase=1 nav=found
+    step14: 'apply'                      phase=1 nav=found
+    step15: 'apply'                      phase=1 nav=found
+    step16: 'apply'                      phase=1 nav=found
+    step17: 'apply'                      phase=1 nav=found
+    step18: 'apply'                      phase=1 nav=found
+    step19: 'apply'                      phase=1 nav=found
+    step20: 'apply'                      phase=1 nav=found
+    step21: 'apply'                      phase=1 nav=found
+    step22: 'apply'                      phase=1 nav=found
+    step23: 'apply'                      phase=1 nav=found
+    step24: 'apply'                      phase=1 nav=found
+    step25: 'apply'                      phase=1 nav=found
+    step26: 'apply'                      phase=1 nav=found
+    step27: 'apply'                      phase=1 nav=found
+    step28: 'apply'                      phase=1 nav=found
+    step29: 'apply'                      phase=1 nav=found
+    step30: 'apply'                      phase=1 nav=found
+    step31: 'apply'                      phase=1 nav=found
+    step32: 'apply'                      phase=1 nav=found
+    step33: 'apply'                      phase=1 nav=found
+    step34: 'apply'                      phase=1 nav=found
+    step35: 'apply'                      phase=1 nav=found
+    step36: 'apply'                      phase=1 nav=found
+    step37: 'apply'                      phase=1 nav=found
+    step38: 'apply'                      phase=1 nav=found
+    step39: 'apply'                      phase=1 nav=found
+    step40: 'apply'                      phase=1 nav=found
+    step41: 'apply'                      phase=1 nav=found
+    step42: 'apply'                      phase=1 nav=found
+    step43: 'apply'                      phase=1 nav=found
+    step44: 'apply'                      phase=1 nav=found
+    step45: 'apply'                      phase=1 nav=found
+    step46: 'apply'                      phase=1 nav=found
+    step47: 'apply'                      phase=1 nav=found
+    step48: 'apply'                      phase=1 nav=found
+    step49: 'apply'                      phase=1 nav=found
+    step50: 'apply'                      phase=1 nav=found
+    step51: 'apply'                      phase=1 nav=found
+    step52: 'apply'                      phase=1 nav=found
+    step53: 'apply'                      phase=1 nav=found
+    step54: 'apply'                      phase=1 nav=found
+    step55: 'apply'                      phase=1 nav=found
+    step56: 'apply'                      phase=1 nav=found
+    step57: 'apply'                      phase=1 nav=found
+    step58: 'apply'                      phase=1 nav=found
+    step59: 'apply'                      phase=1 nav=found
+
+[MiniHack-KeyRoom-Fixed-S5-v0 ep2 seed1002] PHASES-OK steps=60 reward=-0.55 parse_fail=58 fallback=58
+    step 0: 'pickup'                     nav=explore
+    step 1: 'fallback:nav'               nav=explore -> nav fallback
+    step 2: 'fallback:nav'               phase=1 nav=explore -> nav fallback
+    step 3: 'apply'                      phase=1 nav=found
+    step 4: 'fallback:nav'               phase=1 nav=found -> nav fallback
+    step 5: 'fallback:nav'               phase=2 nav=found -> nav fallback
+    step 6: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step 7: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step 8: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step 9: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step10: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step11: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step12: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step13: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step14: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step15: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step16: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step17: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step18: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step19: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step20: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step21: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step22: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step23: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step24: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step25: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step26: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step27: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step28: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step29: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step30: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step31: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step32: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step33: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step34: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step35: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step36: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step37: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step38: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step39: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step40: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step41: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step42: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step43: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step44: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step45: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step46: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step47: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step48: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step49: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step50: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step51: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step52: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step53: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step54: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step55: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step56: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step57: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step58: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+    step59: 'fallback:wait(no-dot:first-action)' phase=2 nav=on_target -> wait(no-dot:first-action) fallback
+
+[MiniHack-Zap-Fixed-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'zap'                        nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Zap-Fixed-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'zap'                        nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Wear-Fixed-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'wear'                       nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Wear-Fixed-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'wear'                       nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-PutOn-Fixed-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'put on'                     nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-PutOn-Fixed-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'put on'                     nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Read-Fixed-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'read'                       nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Read-Fixed-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'read'                       nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-WoD-Easy-Restricted-v0 ep0 seed1000] WIN  steps=3 reward=0.98 parse_fail=0 fallback=0
+    step 0: 'zap'                        nav=explore
+    step 1: 'f'                          nav=explore
+    step 2: 'east'                       nav=explore
+
+[MiniHack-WoD-Easy-Restricted-v0 ep1 seed1001] WIN  steps=3 reward=0.98 parse_fail=0 fallback=0
+    step 0: 'zap'                        nav=explore
+    step 1: 'f'                          nav=explore
+    step 2: 'east'                       nav=explore
+
+RESULT: ALL EXPECTATIONS MET

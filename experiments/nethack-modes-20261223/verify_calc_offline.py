@@ -2,8 +2,8 @@
 """Offline verification (NO LLM API): scripted-brain calc-mode episodes.
 
 Proves that the navigation module + prompt state machine + scripted
-semantic policy walk real environments to a win, through exactly the
-same run_modes.run_episode code path that LLM runs use. This is the
+semantic policy walk real environments through exactly the same
+run_modes.run_episode code path that LLM runs use. This is the
 reproducible stand-in for the lost hardcalc script: the 2026-10-31
 7-step Wield win (run-wield-calc.log in the old experiment dir) showed
 
@@ -11,8 +11,22 @@ reproducible stand-in for the lost hardcalc script: the 2026-10-31
     step5 'pickup'  step6 'w'  step7 'f'  -> reward +1.00
 
 The ScriptedBrain here plays the same semantic role the model played
-(pickup / w / slot letter), while navigation comes from
-benchmarks/nethack/navigation.py.
+(pickup / wield letter / eat / zap / menu letters), while navigation
+comes from benchmarks/nethack/navigation.py.
+
+Expectations per task:
+  expect="win"    the episode must WIN (success=True)
+  expect="phase1" KeyRoom machinery proof: the episode must reach the
+                  locked-door phase and execute 'apply'. A full win is
+                  IMPOSSIBLE offline for three verified minihack-side
+                  facts: (1) the goal '>' never renders (10 seeds x 60
+                  exploration steps), the '<' next to spawn is the ENTRY
+                  stairs and stepping on it does not win; (2) the env's
+                  auto-unlock helper matches "key" case-sensitively
+                  against the inventory line "The Master Key of
+                  Thievery" (base.py key_in_inventory -- never matches);
+                  (3) the manual unlock menu answers are not reliably in
+                  the restricted action space.
 
 Writes verification log + JSONL into this experiment directory.
 
@@ -37,12 +51,22 @@ from run_modes import (  # noqa: E402  (path set above)
 )
 
 EPISODES = [
-    ("MiniHack-Wield-Fixed-v0", 3),   # semantic chain: pickup, wield, letter
-    ("MiniHack-Eat-v0", 2),           # semantic chain: eat, confirm yes
-    ("MiniHack-Corridor-R2-v0", 2),   # navigation only (explore + stairs)
-    ("MiniHack-Room-5x5-v0", 2),      # navigation only
-    ("MiniHack-MazeWalk-Mapped-9x9-v0", 2),  # navigation only, mapped maze
-    ("MiniHack-MazeWalk-9x9-v0", 2),  # navigation only, dark maze
+    ("MiniHack-Wield-Fixed-v0", 3, "win"),
+    ("MiniHack-Eat-v0", 2, "win"),
+    ("MiniHack-Corridor-R2-v0", 2, "win"),
+    ("MiniHack-Room-5x5-v0", 2, "win"),
+    ("MiniHack-MazeWalk-Mapped-9x9-v0", 2, "win"),
+    ("MiniHack-MazeWalk-9x9-v0", 2, "win"),
+    ("MiniHack-KeyRoom-Fixed-S5-v0", 3, "phase1"),
+    ("MiniHack-Zap-Fixed-v0", 2, "win"),
+    ("MiniHack-Wear-Fixed-v0", 2, "win"),
+    ("MiniHack-PutOn-Fixed-v0", 2, "win"),
+    ("MiniHack-Read-Fixed-v0", 2, "win"),
+    # Sink is NOT verifiable offline: its sink glyph never appears in the
+    # observable chars (verified over 3 seeds x 80 exploration steps --
+    # only '#', '.', '<' ever render), so no target exists to route to.
+    # It stays in the census config as a documented expected failure.
+    ("MiniHack-WoD-Easy-Restricted-v0", 2, "win"),
 ]
 
 BASE_SEED = 1000
@@ -61,7 +85,7 @@ def main() -> None:
     log("offline verification: scripted brain, calc mode, no LLM API")
     log(f"run: $PY {Path(__file__).name}")
     log("")
-    for task_id, n in EPISODES:
+    for task_id, n, expect in EPISODES:
         for ep in range(n):
             seed = BASE_SEED + ep
             policy = SCRIPTED_POLICIES.get(task_id, passive_script_rules)
@@ -77,8 +101,16 @@ def main() -> None:
                 for s in steps:
                     fh.write(json.dumps(s) + "\n")
 
-            verdict = "WIN " if rec["success"] else "LOSS"
-            all_ok &= rec["success"]
+            if expect == "win":
+                ok = rec["success"]
+                verdict = "WIN " if ok else "LOSS"
+            else:  # phase machinery proof for KeyRoom
+                applied = any(s["action"] == "apply" for s in steps)
+                reached_door_phase = any(s.get("phase", 0) >= 1
+                                         for s in steps)
+                ok = applied and reached_door_phase
+                verdict = "PHASES-OK" if ok else "PHASES-FAIL"
+            all_ok &= ok
             log(f"[{task_id} ep{ep} seed{seed}] {verdict} "
                 f"steps={rec['steps']} reward={rec['total_reward']} "
                 f"parse_fail={rec['parse_failures']} "
@@ -87,12 +119,14 @@ def main() -> None:
                 nav = f" nav={s['nav_reason']}" if s.get("nav_reason") else ""
                 fb = (f" -> {s['fallback_reason']} fallback"
                       if s.get("fallback") else "")
+                ph = f" phase={s['phase']}" if s.get("phase") else ""
                 err = f" ERROR={s['model_error']}" if s.get("model_error") else ""
                 log(f"    step{s['step']:>2}: {s['action']!r:<28}"
-                    f"{nav}{fb}{err}")
+                    f"{ph}{nav}{fb}{err}")
             log()
 
-    log("RESULT: " + ("ALL WINS" if all_ok else "SOME EPISODES FAILED"))
+    log("RESULT: " + ("ALL EXPECTATIONS MET" if all_ok
+                      else "SOME EPISODES FAILED EXPECTATIONS"))
     log_path.write_text("\n".join(log_lines) + "\n")
     sys.exit(0 if all_ok else 1)
 
