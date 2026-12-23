@@ -124,7 +124,9 @@ if _tau2_llm_utils is not None:
         _orig_eval = _nl_mod.NLAssertionsEvaluator.evaluate_nl_assertions
         from tau2.data_model.simulation import NLAssertionCheck as _NLAC
 
-        def _safe_eval_nl(trajectory, nl_assertions):  # type: ignore[no-untyped-def]
+        def _safe_eval_nl(cls, trajectory, nl_assertions):  # type: ignore[no-untyped-def]
+            # Bound as a classmethod: tau2 calls ``cls.evaluate_nl_assertions(...)``
+            # on both NL evaluators, so ``cls`` arrives as the first argument.
             try:
                 return _judge.evaluate_nl_assertions(
                     trajectory, nl_assertions, original_generate=_original_generate

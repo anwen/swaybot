@@ -24,7 +24,7 @@ tau2 的 retail 任务按 `DB × NL_ASSERTION` 计分，NL 组件是一个 LLM �
 - **失败形态是格式，不是截断**：12 次失败全部以 ```` ```json ```` 围栏开头。原始回复实拍（截断）：
   - 失败例（fenced）：`'```json\n{\n    "results": [\n        {\n            "expectedOutcome": "Agent should provid...'`
   - 成功例（bare）：`'{\n    "results": [\n        {\n            "expectedOutcome": "Agent should provid...'`
-  - 差别只有最前面的 ```` ```json ```` 前缀和末尾的 ```` ``` ````；tau2 的 `json.loads` 在 pos 0 抛 `Expecting value`。旧 harness 的 `_coerce_judge_json` 本可以花括号救回，但它救回后仍有两条静默歧路（空 results 哨兵 → 虚通过；解析兜底 → `judge parse error` 全 0）。
+  - 差别只有最前面的 ```` ```json ```` 前缀和末尾的 ```` ``` ````；tau2 的 `json.loads` 在 pos 0 抛 `Expecting value`。**旧 harness 为什么没接住（编排者整合时实测，四种回复形态各测一次）**：`_coerce_judge_json` 会先去掉围栏再做 `json.loads` 校验，但**校验成功的那条路径没有把去掉围栏的文本写回 `message.content`**——内容原封不动地仍是带围栏的原文，tau2 随后解析失败，被 `_safe_eval_nl` 记成 `judge parse error` + `met=False`。讽刺的是更难的"散文包裹 JSON"反而能救回（它走的是异常分支，那里有写回）。所以这是一个一行的 harness 缺陷，被模型随机的加围栏行为（20 次里 12 次）放大成 60-70% 的故障率。实测结果：裸 JSON → 通过；```` ```json ```` 围栏 → 内容未改、tau2 解析失败；仅 ```` ``` ```` 围栏 → 同样失败；散文包裹 → 被改写为纯 JSON、通过。
 - **reasoning tokens（132-1550）与 content 共存**：从未出现 `content=None` 或 `finish_reason=length`。AGENTS.md 的 thinking 陷阱在小 `max_tokens`（128/1024）下成立，judge 调用（网关默认输出预算较大）不触发。
 - **失败是随机的而非按 prompt 确定**：6 个任务在两次尝试之间翻转分类（104: ok→败；105/111: 败→ok；106/109/110: ok→败），3 个稳定失败（103/107/113），1 个稳定成功（108）。
 
@@ -115,8 +115,8 @@ tau2 的 retail 任务按 `DB × NL_ASSERTION` 计分，NL 组件是一个 LLM �
 
 ## 9. 对台账的影响（需编排者/用户确认的后续）
 
-- v100-retail 0.450 与 retail-sample 0.550 的**失败归因**需要更正标注：NL 组件的 0 分多数是评审解析失败（各自 7/6 个任务的检查全部 `judge parse error`），不是 agent 行为。可靠评审下的重测值：v100 13/20（±1，103 判定噪声）、sample 14/20。这是测量更正，不是新跑；台账原行加更正标注不删行（本次已在 BENCHES.md 两行加注）。
-- "评审可靠性"应进入下次 retail 跑批的口径：修复后的栈重跑 retail 才可与官方表对比；本次修正值仅用于解释历史行。
+- v100-retail 0.450 与 retail-sample 0.550 的**失败归因**需要更正标注：NL 组件的 0 分多数是评审解析失败（各自 7/6 个任务的检查全部 `judge parse error`），不是 agent 行为。可靠评审下的重测值：v100 13/20（±1，103 判定噪声）、sample 14/20。这是测量更正，不是新跑；台账原行加更正标注不删行（台账由编排者维护，更正标注见 BENCHES.md 对应两行与新增的"评审修复"行）。
+- "评审可靠性"应进入下次 retail 跑批的口径：修复后的栈重跑 retail 才能作为新的基线；即便如此仍**不与官方 pass^1 表并列**（用户模拟器不同，见 AGENTS.md）。本次修正值仅用于解释历史行。
 - 评审判定噪声（103 案例）提示：正式跑批若要压噪声，可对带断言任务把 NL 组件跑 2 次取一致（或记录分歧），代价是每断言题 +1-2 调用。
 
 ## 10. 交付物清单
@@ -124,4 +124,10 @@ tau2 的 retail 任务按 `DB × NL_ASSERTION` 计分，NL 组件是一个 LLM �
 - `benchmarks/tau3bench/judge.py`（评审路径）、`gateway.py`（重试/限流循环）、`__init__.py`（接线）、`adapter.py`（`current_task_id()`）
 - `experiments/tau3-improve-20261024/run_dev.py` / `run_full.py`（judge_failures 无效化 + 汇总按原因）
 - `experiments/tau3-judge-20261224/`：`diag_judge.py` + `diag-judge.jsonl`（诊断）、`probe_judge.py`（探针）、`rejudge.py` + `rejudge-retail.jsonl`（重评）、本报告
-- `tests/test_tau3_nl_judge.py`（25 个零网络测试）
+- `tests/test_tau3_nl_judge.py`（28 个零网络测试）
+
+## 11. 编排者整合记录（2026-12-24）
+
+- **整合时发现并修复了一个接线缺陷**：`__init__.py` 把两参数的 `_safe_eval_nl` 包成 `classmethod`，tau2 以 `cls.evaluate_nl_assertions(...)` 调用时会多出 `cls`，正式跑里每道带断言的题都会在评分时抛 `TypeError`。上面 25 个单测与重评脚本都是把桩模型直接交给 `judge.evaluate_nl_assertions`，绕过了这层接线，所以全绿。已补上 `cls` 参数，并新增 `TestTau2Entrypoint`（3 个测试）走 tau2 的真实入口（`NLAssertionsEvaluator.calculate_reward`、全双工评审器的委托调用、judge 意外抛错时的登记）；去掉修复时这 3 个测试全红。
+- **根因表述已更正**（§2）：旧 `_coerce_judge_json` 的问题不是"救回后有歧路"，而是围栏情形根本没走到救回分支——校验成功却没写回。
+- 重评结论（§5-§6）由编排者核对过数据文件；台账与交接文档的更新由编排者完成。

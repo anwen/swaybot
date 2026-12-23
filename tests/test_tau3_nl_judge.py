@@ -472,3 +472,71 @@ class TestRunnerRows:
             "passes": 1,
             "avg_valid": 1.0,
         }
+
+
+# ---------------------------------------------------------------------------
+# tau2's own entrypoint — the wiring every stub-based test above bypasses
+# ---------------------------------------------------------------------------
+
+
+class _Criteria:
+    nl_assertions = [ASSERTION]
+
+
+class _Task:
+    evaluation_criteria = _Criteria()
+
+
+class TestTau2Entrypoint:
+    """Call the evaluator the way tau2's ``calculate_reward`` does.
+
+    Regression: the patched evaluator was first bound as a classmethod over a
+    two-parameter function, so every ``cls.evaluate_nl_assertions(...)``
+    call from tau2 raised ``TypeError`` while all the direct-to-judge tests
+    stayed green.
+    """
+
+    def test_calculate_reward_reaches_the_judge(self, monkeypatch):
+        import benchmarks.tau3bench as harness
+        from tau2.evaluator import evaluator_nl_assertions as nl_mod
+
+        model = _Model(["```json\n" + json.dumps({"results": [GOOD_RESULT]}) + "\n```"])
+        monkeypatch.setattr(harness, "_original_generate", model)
+        info = nl_mod.NLAssertionsEvaluator.calculate_reward(_Task(), _trajectory())
+        assert model.calls == 1
+        assert info.reward == 1.0
+        assert [(c.met, c.nl_assertion) for c in info.nl_assertions] == [
+            (True, ASSERTION)
+        ]
+        assert take_judge_failures() == 0
+
+    def test_full_duplex_evaluator_delegates_to_the_judge(self, monkeypatch):
+        # tau2's full-duplex evaluator is its own classmethod that delegates
+        # to NLAssertionsEvaluator.evaluate_nl_assertions — same binding path.
+        import benchmarks.tau3bench as harness
+        from tau2.evaluator import evaluator_nl_assertions as nl_mod
+
+        model = _Model([json.dumps({"results": [GOOD_RESULT]})])
+        monkeypatch.setattr(harness, "_original_generate", model)
+        checks = nl_mod.FullDuplexNLAssertionsEvaluator.evaluate_nl_assertions(
+            _trajectory(), [ASSERTION]
+        )
+        assert model.calls == 1
+        assert [(c.met, c.nl_assertion) for c in checks] == [(True, ASSERTION)]
+
+    def test_unexpected_judge_error_is_registered_not_raised(self, monkeypatch):
+        import benchmarks.tau3bench as harness  # noqa: F401  (installs the patches)
+        from tau2.evaluator import evaluator_nl_assertions as nl_mod
+
+        def boom(*args, **kwargs):
+            raise RuntimeError("judge exploded")
+
+        monkeypatch.setattr(tau3_judge, "evaluate_nl_assertions", boom)
+        set_current_task("task_104")
+        checks = nl_mod.NLAssertionsEvaluator.evaluate_nl_assertions(
+            _trajectory(), [ASSERTION]
+        )
+        assert [(c.met, c.justification) for c in checks] == [
+            (False, "judge failed: RuntimeError")
+        ]
+        assert take_judge_failures("task_104") == 1
