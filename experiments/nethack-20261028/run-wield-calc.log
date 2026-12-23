@@ -1,0 +1,10 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+step1: 'k' reward=+0.00 msg=
+step2: 'k' reward=+0.00 msg=
+step3: 'west' reward=+0.00 msg=
+step4: '(fallback->nav)' reward=+0.00 msg=You see here a dagger.
+step5: 'pickup' reward=+0.00 msg=f - a dagger.
+step6: 'w' reward=-0.01 msg=What do you want to wield? [- abf or ?*] 
+step7: 'f' reward=+1.00 msg=
+RESULT: success=True steps=7

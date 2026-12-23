@@ -1,0 +1,63 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+step1: 'northwest' reward=+0.00 msg=
+step2: 'north' reward=+0.00 msg=
+step3: 'west' reward=+0.00 msg=You see here a dagger.
+step4: 'wait(fallback)' reward=+0.00 msg=
+step5: 'east' reward=+0.00 msg=
+step6: 'west' reward=+0.00 msg=You see here a dagger.
+step7: 'wait(fallback)' reward=+0.00 msg=
+step8: 'east' reward=+0.00 msg=
+step9: 'west' reward=+0.00 msg=You see here a dagger.
+step10: 'wait(fallback)' reward=+0.00 msg=
+step11: 'east' reward=+0.00 msg=
+step12: 'wait(fallback)' reward=+0.00 msg=
+step13: 'west' reward=+0.00 msg=You see here a dagger.
+step14: 'wait(fallback)' reward=+0.00 msg=
+step15: 'east' reward=+0.00 msg=
+step16: 'wait(fallback)' reward=+0.00 msg=
+step17: 'west' reward=+0.00 msg=You see here a dagger.
+step18: 'pickup' reward=+0.00 msg=f - a dagger.
+step19: 'wait(fallback)' reward=+0.00 msg=
+step20: 'wait(fallback)' reward=+0.00 msg=
+step21: 'east' reward=+0.00 msg=
+step22: 'east' reward=+0.00 msg=
+step23: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step24: 'wait(fallback)' reward=+0.00 msg=
+step25: 'wait(fallback)' reward=+0.00 msg=
+step26: 'wait(fallback)' reward=+0.00 msg=
+step27: 'north' reward=-0.01 msg=It's solid stone.
+step28: 'south' reward=+0.00 msg=
+step29: 'east' reward=+0.00 msg=
+step30: 'north' reward=+0.00 msg=
+step31: 'wait(fallback)' reward=+0.00 msg=
+step32: 'west' reward=+0.00 msg=
+step33: 'wait(fallback)' reward=+0.00 msg=
+step34: 'wait(fallback)' reward=+0.00 msg=
+step35: 'south' reward=+0.00 msg=
+step36: 'east' reward=+0.00 msg=
+step37: 'wait(fallback)' reward=+0.00 msg=
+step38: 'wait(fallback)' reward=+0.00 msg=
+step39: 'south' reward=+0.00 msg=
+step40: 'wait(fallback)' reward=+0.00 msg=
+step41: 'west' reward=+0.00 msg=
+step42: 'wait(fallback)' reward=+0.00 msg=
+step43: 'wait(fallback)' reward=+0.00 msg=
+step44: 'wait(fallback)' reward=+0.00 msg=
+step45: 'wait(fallback)' reward=+0.00 msg=
+step46: 'wait(fallback)' reward=+0.00 msg=
+step47: 'wait(fallback)' reward=+0.00 msg=
+step48: 'east' reward=+0.00 msg=
+step49: 'east' reward=+0.00 msg=
+step50: 'west' reward=+0.00 msg=
+step51: 'wait(fallback)' reward=+0.00 msg=
+step52: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step53: 'wait(fallback)' reward=+0.00 msg=
+step54: 'south' reward=+0.00 msg=
+step55: 'wait(fallback)' reward=+0.00 msg=
+step56: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step57: 'west' reward=+0.00 msg=
+step58: 'east' reward=+0.00 msg=
+step59: 'west' reward=+0.00 msg=
+step60: 'wait(fallback)' reward=+0.00 msg=
+RESULT: success=False steps=60

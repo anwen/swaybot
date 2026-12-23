@@ -1,0 +1,65 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+step1: 'northwest' reward=+0.00 msg=
+step2: 'northwest' reward=+0.00 msg=You see here a dagger.
+step3: 'pickup' reward=+0.00 msg=f - a dagger.
+step4: 'f' reward=-0.01 msg=In what direction? 
+step5: 'east' reward=+0.00 msg=
+step6: 'wait(fallback)' reward=+0.00 msg=
+step7: 'east' reward=+0.00 msg=
+step8: 'east' reward=+0.00 msg=
+step9: 'east' reward=+0.00 msg=
+step10: 'east' reward=+0.00 msg=You see here an uncursed flint stone.
+step11: 'pickup' reward=+0.00 msg=c - an uncursed flint stone (in quiver pouch).
+step12: 'Looking at the map, I don't see a ')' weapon symbol yet. I just picked up a flint stone (slot c), but I need to find and wield a ')'. Let me explore to find it.
+
+I'll move south to look for the weapon.' reward=+0.00 msg=
+step13: 'wait(fallback)' reward=+0.00 msg=
+step14: 'wait(fallback)' reward=+0.00 msg=
+step15: 'wait(fallback)' reward=+0.00 msg=
+step16: 'wait(fallback)' reward=+0.00 msg=
+step17: 'west' reward=+0.00 msg=
+step18: 'east' reward=+0.00 msg=
+step19: 'wait(fallback)' reward=+0.00 msg=
+step20: 'west' reward=+0.00 msg=
+step21: 'west' reward=+0.00 msg=
+step22: 'east' reward=+0.00 msg=
+step23: 'west' reward=+0.00 msg=
+step24: 'east' reward=+0.00 msg=
+step25: 'east' reward=+0.00 msg=
+step26: 'west' reward=+0.00 msg=
+step27: 'west' reward=+0.00 msg=
+step28: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step29: 'east' reward=+0.00 msg=
+step30: 'south' reward=+0.00 msg=
+step31: 'west' reward=+0.00 msg=
+step32: 'east' reward=+0.00 msg=
+step33: 'west' reward=+0.00 msg=
+step34: 'wait(fallback)' reward=+0.00 msg=
+step35: 'pickup' reward=-0.01 msg=The stairs are solidly fixed to the floor.
+step36: 'west' reward=+0.00 msg=
+step37: 'west' reward=+0.00 msg=
+step38: 'wait(fallback)' reward=+0.00 msg=
+step39: 'east' reward=+0.00 msg=
+step40: 'wait(fallback)' reward=+0.00 msg=
+step41: 'north' reward=+0.00 msg=
+step42: 'south' reward=+0.00 msg=
+step43: 'wait(fallback)' reward=+0.00 msg=
+step44: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step45: 'wait(fallback)' reward=+0.00 msg=
+step46: 'west' reward=+0.00 msg=
+step47: 'wait(fallback)' reward=+0.00 msg=
+step48: 'east' reward=+0.00 msg=
+step49: 'north' reward=+0.00 msg=
+step50: 'west' reward=+0.00 msg=
+step51: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step52: 'west' reward=-0.01 msg=It's solid stone.
+step53: 'east' reward=+0.00 msg=
+step54: 'pickup' reward=-0.01 msg=There is nothing here to pick up.
+step55: 'east' reward=+0.00 msg=
+step56: 'east' reward=+0.00 msg=
+step57: 'north' reward=+0.00 msg=
+step58: 'south' reward=+0.00 msg=
+step59: 'wait(fallback)' reward=+0.00 msg=
+step60: 'wait(fallback)' reward=+0.00 msg=
+RESULT: success=False steps=60

@@ -15,3 +15,6 @@ swaybot/non_live/
 
 # agent worktrees (local only)
 .worktrees/
+
+# stray logs from scripts launched in the wrong directory
+/run-*.log

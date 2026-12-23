@@ -1,0 +1,13 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[KeyRoom] MiniHack-KeyRoom-Fixed-S5-v0: FAIL steps=60
+[KeyRoom] ERROR NameError: name 'json' is not defined
+[Boxoban] MiniHack-Boxoban-Medium-v0: UNAVAILABLE (To use Boxoban environments, please download maps )
+[WoD] MiniHack-WoD-Easy-Restricted-v0: FAIL steps=7
+[WoD] ERROR NameError: name 'json' is not defined
+[Room-Trap] MiniHack-Room-Trap-5x5-v0: PASS steps=2
+[Room-Trap] ERROR NameError: name 'json' is not defined
+[Quest] MiniHack-Quest-Easy-v0: FAIL steps=43
+[Quest] ERROR NameError: name 'json' is not defined
+[MazeWalk-Mapped] MiniHack-MazeWalk-Mapped-9x9-v0: PASS steps=5
+[MazeWalk-Mapped] ERROR NameError: name 'json' is not defined
