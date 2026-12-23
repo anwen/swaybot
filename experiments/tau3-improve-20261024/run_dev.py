@@ -21,6 +21,11 @@ Episode validity: any task whose agent had a failed model call
 fallback action) is marked "invalid": true in its results row and is
 EXCLUDED from the summary denominator. Invalid episodes measure
 infrastructure, not the agent; old result files are not retro-fixed.
+
+Call guard (default off): set SWAYBOT_TAU3_CALL_GUARD=ids,names,give (or
+"all") to enable the deterministic guard; each row records the per-switch
+intervention counts under "guard_counts" (blocks for ids/names, argument
+strips for give).
 """
 
 from __future__ import annotations
@@ -59,6 +64,7 @@ def _setup(domain: str, retrieval: str | None):
 
     from benchmarks.tau3bench import registry  # noqa: F401
     from benchmarks.tau3bench.adapter import set_current_task, take_model_failures
+    from benchmarks.tau3bench.call_guard import take_guard_counts
     from tau2.data_model.simulation import TextRunConfig
     from tau2.run import get_tasks, run_single_task
 
@@ -79,7 +85,7 @@ def _setup(domain: str, retrieval: str | None):
         )
 
     tasks = {t.id: t for t in get_tasks(domain)}
-    return make_config, run_single_task, tasks, set_current_task, take_model_failures
+    return make_config, run_single_task, tasks, set_current_task, take_model_failures, take_guard_counts
 
 
 def _dump_reward_info(info) -> dict:
@@ -118,6 +124,7 @@ def result_row(
     reward: float,
     seconds: float,
     model_failures: int = 0,
+    guard_counts: dict[str, int] | None = None,
     error: str | None = None,
 ) -> dict:
     """Build one results-jsonl row.
@@ -127,6 +134,10 @@ def result_row(
     model backend died (retries exhausted), so the reward would measure
     infrastructure noise, not the agent. Invalid episodes are excluded
     from summary denominators (see summarize()).
+
+    ``guard_counts`` records the call-guard interventions for the episode
+    (switch -> count); it is added to the row only when non-empty, so
+    guard-off runs keep the exact row shape of the official stack.
     """
     row = {
         "task": task,
@@ -135,6 +146,8 @@ def result_row(
         "model_failures": model_failures,
         "invalid": model_failures > 0,
     }
+    if guard_counts:
+        row["guard_counts"] = dict(guard_counts)
     if error:
         row["error"] = error
     return row
@@ -174,7 +187,7 @@ def main() -> None:
 
     retrieval = None if args.retrieval == "none" else args.retrieval
     (make_config, run_single_task, tasks,
-     set_current_task, take_model_failures) = _setup(args.domain, retrieval)
+     set_current_task, take_model_failures, take_guard_counts) = _setup(args.domain, retrieval)
 
     ids = list(args.tasks)
     if args.tasks_file:
@@ -204,6 +217,7 @@ def main() -> None:
             reward = float(getattr(info, "reward", 0.0)) if info else 0.0
             seconds = round(time.perf_counter() - t0, 1)
             model_failures = take_model_failures(tid)
+            guard_counts = take_guard_counts(tid)
             dump = {
                 "task": tid,
                 "reward": reward,
@@ -214,12 +228,14 @@ def main() -> None:
                 "messages": _dump_messages(result),
             }
             row = result_row(task=tid, reward=reward, seconds=seconds,
-                             model_failures=model_failures)
+                             model_failures=model_failures,
+                             guard_counts=guard_counts)
         except Exception as exc:  # noqa: BLE001
             print(f"[{args.label}] {tid}: ERROR {type(exc).__name__}: {exc}", flush=True)
             reward = 0.0
             seconds = round(time.perf_counter() - t0, 1)
             model_failures = take_model_failures(tid)
+            guard_counts = take_guard_counts(tid)
             dump = {
                 "task": tid,
                 "reward": 0.0,
@@ -231,6 +247,7 @@ def main() -> None:
             }
             row = result_row(task=tid, reward=0.0, seconds=seconds,
                              model_failures=model_failures,
+                             guard_counts=guard_counts,
                              error=f"{type(exc).__name__}: {exc}")
         (tdir / f"{tid}.json").write_text(
             json.dumps(dump, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -239,8 +256,12 @@ def main() -> None:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         rows.append(row)
         invalid_note = " [INVALID: model call failed]" if row["invalid"] else ""
+        guard_note = (
+            f" guard={guard_counts}" if any(guard_counts.values()) else ""
+        )
         print(f"[{args.label}] {tid}: reward={reward:.2f} "
-              f"({dump['seconds']}s, model_failures={model_failures}){invalid_note}",
+              f"({dump['seconds']}s, model_failures={model_failures})"
+              f"{guard_note}{invalid_note}",
               flush=True)
 
     s = summarize(rows)
