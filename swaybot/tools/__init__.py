@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Callable, Union, get_args, get_origin
 
 from ..logging import log_event
 from ..request_context import RequestContext, current_context
+from ..secrets import redact_record
 
 if TYPE_CHECKING:
     from .provider import ToolProvider
@@ -281,7 +282,9 @@ class ToolRegistry:
             provider_name, tool_name = name.split("/", 1)
             provider = self._providers.get(provider_name)
             if provider is not None:
-                return provider.execute(tool_name, args, ctx)
+                # 最后一道闸：任何工具结果进入模型输入前按值抹除密钥
+                # （shell 在源头已抹，这里对全部出口兜底）。
+                return redact_record(provider.execute(tool_name, args, ctx))
         t = self._tools.get(name)
         if t is None:
             raise ValueError(f"Unknown tool: {name}")
@@ -299,6 +302,9 @@ class ToolRegistry:
                 )
             valid_args = {k: v for k, v in args.items() if k in sig.parameters}
             result = t.fn(**valid_args)
+        # 最后一道闸：任何工具结果进入模型输入前按值抹除密钥（例如读文件
+        # 工具读到 .env 时）。shell 在源头已抹，这里对全部出口兜底。
+        result = redact_record(result)
         log_event(
             "tool_call",
             tool=name,
