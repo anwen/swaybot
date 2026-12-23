@@ -1,0 +1,15 @@
+#!/bin/sh
+# Secret scan over every blob contained in the commits being pushed.
+# 这是 2026-10-23 run9 事故漏过的一环：密钥已经在历史里，只查暂存文件
+# 拦不住；只有把"将要推送的提交所含的全部 blob"都扫一遍才拦得住。
+# 因此一旦有密钥进过历史，唯一出路是历史改写（git filter-repo），
+# 改写完成前此 hook 会持续拦截。Exit 1 blocks the push.
+root=$(git rev-parse --show-toplevel) || exit 1
+rc=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in
+    0000000000000000000000000000000000000000) continue ;;  # 删除远端分支
+  esac
+  python3 "$root/scripts/scan_secrets.py" --push-ref "$local_sha" || rc=1
+done
+exit $rc
