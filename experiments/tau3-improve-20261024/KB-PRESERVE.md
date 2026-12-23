@@ -87,7 +87,7 @@ v6 教训（命令式 harness 提示在本模型上 0/39 转化）→ 本模块�
   - 回归 5：稳定通过且 KB 使用最重的题（001 13 次 / 032 8 次 / 076 6 次 / 007 5 次 / 050 3 次 KB 搜索；刻意避开 017/025/037 等 v7f 翻转的"通过"题，防止把噪声读成回归）。
 - **交错排序**：同一题在 A/B 两臂下背靠背跑（题内交错），臂顺序按题交替（奇数题先 A 后 B，偶数题先 B 后 A），固定顺序不随机，抵消账户级限流随时间的漂移；单题两次跑的翻转基线 ~14%，比较用同题配对差分而非两批总分。
 - **预算**：20 题 × 2 臂 = 40 局主对比（每局 `SWAYBOT_MAX_STEPS=100`；最坏 40×100=4000 步）+ 20 局预留（无效局同题同臂同 seed 重跑最多 2 次，计入预算）。总上限 60 局 × 100 步。驱动 `kb_ab.py`：`--dry-run` 打印完整局计划（零调用）；`results-kbab.jsonl` append-only、按 (task, arm, attempt) 去重、可断点续跑；每局在 `run_single_task` 之前设置开关环境变量；transcript 写 `transcripts/kbab/<task>-<arm>.json`。
-- **无效局约定**：`model_failures>0` 或 `judge_failures>0` 的局记 invalid（run_dev 已实现），不计分母，同 seed 重跑 ≤2 次；**处理臂自检：`kb_preserve_counts.persist == 0` 的局同样记 invalid**（开关没生效——配置错误，数据不算），行内带 `invalid_reason` 便于区分；重跑仍无效则该题该臂记缺失并在报告单列。
+- **无效局约定**：`model_failures>0` 或 `judge_failures>0` 的局记 invalid（run_dev 已实现），不计分母，同 seed 重跑 ≤2 次；**处理臂自检：`kb_preserve_counts.persist == 0` 的局同样记 invalid**（`invalid_reason=persist_not_fired`），行内带 `invalid_reason` 便于区分。**编排者补充（开跑前）：仅因 `persist_not_fired` 无效的局不重跑**——开关没打火是题目的确定性属性（它的搜索本来就不会返回含工具名的文档，例如纯产品对比题），同 seed 重跑只会白烧预备预算；这类局记为"不适用"并在报告单列。同一行里若还有模型/评审失败（`model_failed,persist_not_fired`），照常重跑。
 - **判读规则（预注册；n 很小，只报逐局数据，不宣称统计显著性）**：
   - 主指标：15 个失败题上的配对转化差 = B 过题数 − A 过题数（同题配对）。
   - 胜：差 ≥ +3 且 5 个回归题 **0 个翻败**（~14% 翻转率在 15 题上的噪声约 ±1.5 题，+3 超过 2σ）。
