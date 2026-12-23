@@ -15,6 +15,12 @@ Usage:
 Outputs (under this directory):
   transcripts/<label>/<task>.json   full messages + reward_info breakdown
   results-<label>.jsonl             one line per task
+
+Episode validity: any task whose agent had a failed model call
+(metadata["model_failed"] — retries exhausted, brain answered with a
+fallback action) is marked "invalid": true in its results row and is
+EXCLUDED from the summary denominator. Invalid episodes measure
+infrastructure, not the agent; old result files are not retro-fixed.
 """
 
 from __future__ import annotations
@@ -52,6 +58,7 @@ def _setup(domain: str, retrieval: str | None):
     os.environ.setdefault("SWAYBOT_LITELLM_TIMEOUT", "180")
 
     from benchmarks.tau3bench import registry  # noqa: F401
+    from benchmarks.tau3bench.adapter import set_current_task, take_model_failures
     from tau2.data_model.simulation import TextRunConfig
     from tau2.run import get_tasks, run_single_task
 
@@ -72,7 +79,7 @@ def _setup(domain: str, retrieval: str | None):
         )
 
     tasks = {t.id: t for t in get_tasks(domain)}
-    return make_config, run_single_task, tasks
+    return make_config, run_single_task, tasks, set_current_task, take_model_failures
 
 
 def _dump_reward_info(info) -> dict:
@@ -105,6 +112,53 @@ def _dump_messages(result) -> list[dict]:
     return out
 
 
+def result_row(
+    *,
+    task: str,
+    reward: float,
+    seconds: float,
+    model_failures: int = 0,
+    error: str | None = None,
+) -> dict:
+    """Build one results-jsonl row.
+
+    ``model_failures > 0`` marks the episode invalid: part of the agent's
+    decisions were fallback actions substituted by the brain after the
+    model backend died (retries exhausted), so the reward would measure
+    infrastructure noise, not the agent. Invalid episodes are excluded
+    from summary denominators (see summarize()).
+    """
+    row = {
+        "task": task,
+        "reward": reward,
+        "seconds": seconds,
+        "model_failures": model_failures,
+        "invalid": model_failures > 0,
+    }
+    if error:
+        row["error"] = error
+    return row
+
+
+def summarize(rows: list[dict]) -> dict:
+    """Aggregate result rows.
+
+    New convention: invalid episodes (model-call failures) do not enter the
+    denominator at all — they are reported separately.
+    """
+    valid = [r for r in rows if not r.get("invalid")]
+    invalid = [r for r in rows if r.get("invalid")]
+    avg = sum(r["reward"] for r in valid) / len(valid) if valid else 0.0
+    passes = sum(1 for r in valid if r["reward"] >= 1.0)
+    return {
+        "tasks": len(rows),
+        "valid": len(valid),
+        "invalid": len(invalid),
+        "passes": passes,
+        "avg_valid": round(avg, 4),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True, help="run label, e.g. base / fix1")
@@ -119,7 +173,8 @@ def main() -> None:
     args = ap.parse_args()
 
     retrieval = None if args.retrieval == "none" else args.retrieval
-    make_config, run_single_task, tasks = _setup(args.domain, retrieval)
+    (make_config, run_single_task, tasks,
+     set_current_task, take_model_failures) = _setup(args.domain, retrieval)
 
     ids = list(args.tasks)
     if args.tasks_file:
@@ -139,41 +194,58 @@ def main() -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     rfile = RUN_DIR / f"results-{args.label}.jsonl"
 
-    rewards = []
+    rows: list[dict] = []
     for tid in ids:
+        set_current_task(tid)
         t0 = time.perf_counter()
         try:
             result = run_single_task(make_config(), tasks[tid])
             info = getattr(result, "reward_info", None)
             reward = float(getattr(info, "reward", 0.0)) if info else 0.0
+            seconds = round(time.perf_counter() - t0, 1)
+            model_failures = take_model_failures(tid)
             dump = {
                 "task": tid,
                 "reward": reward,
-                "seconds": round(time.perf_counter() - t0, 1),
+                "seconds": seconds,
+                "model_failures": model_failures,
+                "invalid": model_failures > 0,
                 "reward_info": _dump_reward_info(info),
                 "messages": _dump_messages(result),
             }
+            row = result_row(task=tid, reward=reward, seconds=seconds,
+                             model_failures=model_failures)
         except Exception as exc:  # noqa: BLE001
             print(f"[{args.label}] {tid}: ERROR {type(exc).__name__}: {exc}", flush=True)
             reward = 0.0
+            seconds = round(time.perf_counter() - t0, 1)
+            model_failures = take_model_failures(tid)
             dump = {
                 "task": tid,
                 "reward": 0.0,
-                "seconds": round(time.perf_counter() - t0, 1),
+                "seconds": seconds,
+                "model_failures": model_failures,
+                "invalid": model_failures > 0,
                 "error": f"{type(exc).__name__}: {exc}",
                 "messages": [],
             }
+            row = result_row(task=tid, reward=0.0, seconds=seconds,
+                             model_failures=model_failures,
+                             error=f"{type(exc).__name__}: {exc}")
         (tdir / f"{tid}.json").write_text(
             json.dumps(dump, ensure_ascii=False, indent=1), encoding="utf-8"
         )
         with rfile.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"task": tid, "reward": reward,
-                                 "seconds": dump["seconds"]}, ensure_ascii=False) + "\n")
-        rewards.append(reward)
-        print(f"[{args.label}] {tid}: reward={reward:.2f} ({dump['seconds']}s)", flush=True)
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        rows.append(row)
+        invalid_note = " [INVALID: model call failed]" if row["invalid"] else ""
+        print(f"[{args.label}] {tid}: reward={reward:.2f} "
+              f"({dump['seconds']}s, model_failures={model_failures}){invalid_note}",
+              flush=True)
 
-    score = sum(rewards) / len(rewards) if rewards else 0.0
-    print(f"== {args.label}: avg={score:.3f} over {len(rewards)} tasks ==", flush=True)
+    s = summarize(rows)
+    print(f"== {args.label}: passes/valid = {s['passes']}/{s['valid']} "
+          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}) ==", flush=True)
 
 
 if __name__ == "__main__":

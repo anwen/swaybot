@@ -5,6 +5,10 @@ Splits the task ids by alternating index into two balanced lanes, runs each
 lane as a run_dev.py subprocess (label full-lane{1,2}), waits, then merges
 into results-full.jsonl and prints the aggregate score.
 
+Summary convention (see run_dev.summarize): episodes whose agent hit a
+failed model call are marked invalid by run_dev and are EXCLUDED from the
+denominator; the invalid count is reported separately.
+
 Usage: python run_full.py            # full 97
        python run_full.py --sample 24  # every 4th task, 24 total (smoke)
 """
@@ -65,7 +69,7 @@ def main() -> None:
     rc = max(p.wait() for p in procs)
 
     out = RUN_DIR / "results-full.jsonl"
-    rewards = []
+    rows: list[dict] = []
     with out.open("w", encoding="utf-8") as fh:
         for n in (1, 2):
             f = RUN_DIR / f"results-full-lane{n}.jsonl"
@@ -74,9 +78,15 @@ def main() -> None:
             for line in f.read_text().splitlines():
                 d = json.loads(line)
                 fh.write(json.dumps(d, ensure_ascii=False) + "\n")
-                rewards.append(d["reward"])
-    score = sum(rewards) / len(rewards) if rewards else 0.0
-    print(f"banking_knowledge full run: avg={score:.3f} over {len(rewards)} tasks "
+                rows.append(d)
+    # run_dev lives next to this script; reuse its row-shape helpers so both
+    # runners aggregate with the same valid/invalid convention.
+    sys.path.insert(0, str(RUN_DIR))
+    from run_dev import summarize  # noqa: E402  (path set above)
+
+    s = summarize(rows)
+    print(f"banking_knowledge full run: passes/valid = {s['passes']}/{s['valid']} "
+          f"avg={s['avg_valid']:.3f} (invalid: {s['invalid']}) "
           f"(lanes rc={rc})", flush=True)
 
 

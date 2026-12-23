@@ -30,6 +30,7 @@ from typing import Any
 
 from swaybot.brain import Brain, EchoBrain
 from swaybot.llm_brain import DONE_SCHEMA, FINAL_ANSWER_SCHEMA, LLMBrain
+from swaybot.logging import log_event
 from swaybot.parsing import PROSE_TOOL_TAG_RE
 from swaybot.tools import Tool, ToolRegistry
 
@@ -168,6 +169,50 @@ _CREDIT_CARD_TASK_KEYWORDS = (
     "recommend a card",
     "which card",
 )
+
+
+# ---------------------------------------------------------------------------
+# Model-call failure registry
+#
+# When the model backend dies (retries exhausted, ``OpenAIModel.generate``
+# returns None), ``LLMBrain.think`` flags it via ``metadata["model_failed"]``
+# and returns a fallback action. That fallback gets scored as if it were a
+# real agent decision, quietly poisoning the results — so the failure must
+# be visible to the runner. The agent instance is created by tau2's agent
+# registry and never handed back, so the count lives in this process-level
+# table instead of on the agent:
+#
+#   runner:  adapter.set_current_task(tid)   # before run_single_task
+#            ... task runs; each failed think() call bumps the counter ...
+#            adapter.take_model_failures(tid) # after the task: count + reset
+#
+# Safe here because runners drive tasks sequentially in one process
+# (run_full's two lanes are separate subprocesses).
+# ---------------------------------------------------------------------------
+MODEL_FAILURES: dict[str, int] = {}
+_CURRENT_TASK_ID: str = ""
+
+
+def set_current_task(task_id: str) -> None:
+    """Declare which task the adapter is about to serve (called by runners)."""
+    global _CURRENT_TASK_ID
+    _CURRENT_TASK_ID = task_id or ""
+
+
+def record_model_failure(step: int, error: str = "") -> None:
+    """Count one failed model call for the current task and log the event."""
+    key = _CURRENT_TASK_ID or "<unknown>"
+    MODEL_FAILURES[key] = MODEL_FAILURES.get(key, 0) + 1
+    log_event("tau3.model_call_failed", task=key, step=step, error=error)
+
+
+def take_model_failures(task_id: str = "") -> int:
+    """Return and reset the failed-model-call count for *task_id*.
+
+    An empty *task_id* reads the ``<unknown>`` bucket (failures recorded
+    while no current task was declared).
+    """
+    return MODEL_FAILURES.pop(task_id or "<unknown>", 0)
 
 
 @dataclass
@@ -1002,7 +1047,20 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         if behavior_guidance:
             perception["behavior_guidance"] = behavior_guidance
 
-        action = self._brain.think(perception, available_tools_for_brain)
+        call_info: dict = {}
+        action = self._brain.think(
+            perception, available_tools_for_brain, metadata=call_info
+        )
+        if call_info.get("model_failed"):
+            # The brain returned a fallback action in place of a model
+            # decision; count the failure so the runner can discard this
+            # episode instead of scoring infrastructure noise as an agent
+            # failure. (metadata["error"] is NOT the signal: it is written
+            # on the first failed attempt and not cleared when a retry
+            # succeeds — only metadata["model_failed"] means the call died.)
+            record_model_failure(
+                step=state.step, error=str(call_info.get("error", ""))
+            )
 
         # ------------------------------------------------------------------
         # Enforce finalization after KB_search results.
