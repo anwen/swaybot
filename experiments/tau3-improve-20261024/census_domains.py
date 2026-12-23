@@ -4,15 +4,16 @@
 Pure offline: no LLM API calls, no experiments.  Reads the official
 single-run transcripts (untracked, live in the MAIN worktree checkout;
 read-only) + task definitions from the local tau2 data snapshot, and
-mechanically extracts per-task failure evidence.  Reuses the census.py
-infrastructure (import; error classifier; documented compare semantics)
-and implements tau2's Action.compare_with_tool_call faithfully: airline/
-retail golden arguments contain NESTED dicts (flights/passengers/items),
-where census.norm()'s str()-based comparison would be dict-key-order
-sensitive.  tau2 compares with plain Python `==` on restricted argument
-dicts (order-independent, numeric-equal); tau2_env_match below replicates
-that exactly and is validated against the env's own action_match output
-(see the printed agreement line: expected 198/198).
+mechanically extracts per-task failure evidence.  The banking census
+(census.py) covers banking_knowledge only and its norm()/env_match()
+compare arguments as strings; airline/retail golden arguments contain
+NESTED dicts (flights/passengers/items), where that comparison would be
+dict-key-order sensitive.  This script is self-contained and implements
+tau2's Action.compare_with_tool_call faithfully: tau2 compares with plain
+Python `==` on restricted argument dicts (order-independent, numeric-equal);
+tau2_env_match below replicates that exactly and is validated against the
+env's own action_match output (see the printed agreement line: expected
+198/198).
 
 Scoring facts this script relies on (verified in tau2 + harness source):
 - airline: reward_basis = [DB, COMMUNICATE] for all 20 tasks, and every
@@ -56,7 +57,6 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))  # for `import census` (reusable match semantics)
 sys.path.insert(0, str(HERE.parents[1]))  # repo root, for benchmarks/ if needed
 
 # official transcripts + results live only in the main worktree (untracked);
@@ -70,8 +70,6 @@ os.environ.setdefault(
         "~/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master"
     ),
 )
-
-import census  # noqa: E402  (reusable tau2 match semantics)
 
 from loguru import logger  # noqa: E402
 
@@ -841,7 +839,7 @@ def main():
     for label, info in telecom_scan().items():
         print(f"  {label}: {info['n']} transcripts, {info['n_fail']} failures")
         if info["n_fail"] == 0:
-            print(f"    -> no failure samples to attribute")
+            print("    -> no failure samples to attribute")
 
 
 if __name__ == "__main__":
