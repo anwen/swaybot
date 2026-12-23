@@ -99,12 +99,12 @@ v6 教训（命令式 harness 提示在本模型上 0/39 转化）→ 本模块�
 
 ```bash
 # 回放（零调用；transcripts 未入库，指向做官方跑的检出）
-SWAYBOT_TAU3_DIR=/Users/askender/aix1/swaybot/experiments/tau3-improve-20261024 \
+SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
   $PY experiments/tau3-improve-20261024/kbpreserve_replay.py
 # → kbpreserve-replay.jsonl（53 行，重跑逐字节一致，已验证）
 
 TAU2_DATA_DIR=~/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master \
-  $PY -m pytest -q                      # 全量 677 passed（基线 605 + 新增；既有 golden 零改动）
+  $PY -m pytest -q                      # 全量 661 passed（合并时；main 基线 625 + 新增 36；既有 golden 零改动）
 
 # 关态 fixture 重录（证明用）：改前树 + 本测试模块的 run_off_stream
 git archive eb5ab38 | tar -x -C /tmp/kbpreserve-base
