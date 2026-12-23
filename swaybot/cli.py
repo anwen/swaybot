@@ -2,7 +2,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 from .agent import Agent
 from .agent_events import Event, RunBegin, StepEnd, to_ndjson
@@ -13,7 +13,6 @@ from .memory import MemoryStore
 from .reflection import Reflector
 from .run_log import load_runs, run_log_path_for_memory, select_runs
 from .permission import PermissionMode, PermissionPolicy
-from .task_state import Environment
 from .tools import format_action
 
 

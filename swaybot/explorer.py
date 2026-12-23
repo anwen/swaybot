@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from .agent import Agent
 from .brain import DEFAULT_EXPLORATION_TASKS, EchoBrain
 from .memory import format_memory_bullets
-from .parsing import parse_exploration_response
+# 显式再导出：tests/test_explorer.py 与外部调用方从 explorer 取这个符号。
+from .parsing import parse_exploration_response as parse_exploration_response
 from .reflection import Reflector
 from .task_state import Environment
 

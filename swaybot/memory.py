@@ -10,7 +10,6 @@ from .storage import (
     InMemoryBackend,
     StorageBackend,
     _resolve_file_backend,
-    default_memory_backend,
 )
 from .utils import utc_now_iso
 

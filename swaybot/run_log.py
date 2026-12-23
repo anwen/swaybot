@@ -1,9 +1,7 @@
 from pathlib import Path
-from typing import Any
 
 from .agent_events import RunBegin, RunEnd, StepEnd
 from .storage import JSONLBackend, StorageBackend
-from .tools import format_action
 from .utils import utc_now_iso
 
 TOKEN_KEYS = ("prompt_tokens", "completion_tokens", "total_tokens")
