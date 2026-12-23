@@ -269,6 +269,15 @@ Claude-4.5-Sonnet-high（16.7），逼近 GPT-5.2-high（24.48），远超 GPT-4
 GPT-4.1（9.3）/GPT-5.2-none（9.5）。swaybot harness 在 flash 级模型上挤出了接近
 frontier-high 的成绩。
 
+**更正（2026-12-23）：上面这段定位不成立，以本段为准。**
+- 0.196 是折算值（50 步跑的 16 过 + 100 步重跑失败的 59 题得到的 3 个翻转），没有任何
+  一次单跑达到过。v7+100 步的**单次实测是 0.165（16/97）**——低于 Gemini-3-Flash-high
+  （18.56），约等于 Claude-4.5-Sonnet-high（16.7）。"饱和在 ~0.196" 同理应为 0.165。
+- 口径不可直接比较：官方用户模拟器统一为 GPT-5.2(low)，我方 `llm_user` 与 agent 同为
+  glm-5.3-flash。准确写法见 CAMPAIGN.md（"我们 16.5"列在 Claude 与 Gemini 之间）。
+- "tau2 默认 200 步"有误：当前安装的 tau2 `run.py` 默认 `max_steps=100`。
+- "失败 = 参数组装精度"此前只有局部证据，81 个失败题的全量普查见 CENSUS.md（进行中）。
+
 ## 局限与后续
 
 1. bm25 对释义型查询弱（"cash back wrong" 匹配不到 "update_transaction_rewards"）；dense 变体
