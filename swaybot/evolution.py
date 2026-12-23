@@ -37,6 +37,7 @@ from .agent_events import (
     Wondered,
 )
 from .memory import Memory, MemoryStore, ReflectionStep
+from .secrets import redact
 
 
 def write_sediment(memory: MemoryStore, directory) -> tuple:
@@ -136,7 +137,8 @@ def write_sediment(memory: MemoryStore, directory) -> tuple:
         lines.append(
             f"- **[{cred:.2f}]{flag}** {content}{source_line}{counts}{verified_tag}{apply_tag}{stale_note}"
         )
-    knowledge.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # 内容来自记忆对象、不经 storage 后端，落盘前按值抹除密钥。
+    knowledge.write_text(redact("\n".join(lines)) + "\n", encoding="utf-8")
 
     curiosity = directory / "curiosity.md"
     lines = [
@@ -168,7 +170,7 @@ def write_sediment(memory: MemoryStore, directory) -> tuple:
         depth_tag = f", depth={depth}" if depth else ""
         parent_tag = f" ← {parent}" if parent else ""
         lines.append(f"{i}. **[{kind}{depth_tag}]** {getattr(m, 'content', '')}{parent_tag}")
-    curiosity.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    curiosity.write_text(redact("\n".join(lines)) + "\n", encoding="utf-8")
     return knowledge, curiosity
 
 
@@ -657,7 +659,7 @@ class SoulChannel:
         if not approve:
             return "not approved; diff only"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(digest, encoding="utf-8")
+        target.write_text(redact(digest), encoding="utf-8")
         committed = self._git_commit(target)
         return "written" + (" + committed" if committed else " (no git repo; unversioned)")
 

@@ -8,6 +8,8 @@ run9（experiments/life-20261023）防复发网的补充：storage 落盘已有�
 
 import pytest
 
+from swaybot.evolution import SoulChannel, write_sediment
+from swaybot.memory import Memory, MemoryStore
 from swaybot.secrets import REDACTED
 from swaybot.tools import ToolRegistry, tool
 
@@ -61,3 +63,38 @@ def test_execute_still_returns_clean_results_unchanged():
     registry.register("echo", tool(lambda message="hi": message, name="echo"))
     result = registry.execute({"name": "echo", "args": {"message": "plain text"}})
     assert result == "plain text"
+
+
+def test_sediment_writes_scrubbed(fake_key, tmp_path):
+    """knowledge.md / curiosity.md 来自记忆对象、不经 storage 后端——
+    直写 markdown 投影前必须抹除。"""
+    store = MemoryStore(path=tmp_path / "memory.json")
+    store.add(
+        Memory(
+            content=f"leak {fake_key} in theory",
+            kind="theory",
+            scope="long_term",
+            credibility=0.9,
+        )
+    )
+    store.add(
+        Memory(
+            content=f"leak {fake_key} in question",
+            kind="question",
+            scope="long_term",
+        )
+    )
+    knowledge, curiosity = write_sediment(store, tmp_path / "sediment")
+    for text in (knowledge.read_text(encoding="utf-8"), curiosity.read_text(encoding="utf-8")):
+        assert fake_key not in text
+        assert REDACTED in text
+
+
+def test_soul_digest_write_scrubbed(fake_key, tmp_path):
+    store = MemoryStore(path=tmp_path / "memory.json")
+    channel = SoulChannel(store, tmp_path)
+    outcome = channel.apply(f"digest leak {fake_key}", approve=True)
+    assert "written" in outcome
+    text = (tmp_path / ".swaybot" / "soul-digest.md").read_text(encoding="utf-8")
+    assert fake_key not in text
+    assert REDACTED in text
