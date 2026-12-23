@@ -28,7 +28,6 @@
 
 - `swaybot/metrics.py`（113 行，可插拔指标层）：swaybot 内部无任何挂载点，唯一消费者是 `tests/test_metrics.py`；删除需用户决定。
 - `swaybot/goals/`（46+377+290 = 713 行）+ `api.py` 的 5 个 `/v1/goals` 端点：模块自述"实验性扩展层"，唯一活消费者是 goals API（agent 循环/CLI/explorer/benchmarks 均不依赖）；删除需用户决定。
-- 文本模式（`SWAYBOT_FORCE_TEXT_MODE` + `system.j2` + `parsing.py` 回退层）的移除条件按 PRINCIPLES.md 已满足（2026-12 核心审计：1021 个证据文件里 `model.text_mode_fallback` 事件零触发、278 条逐调用记录无回退签名）；删除待排期。
 
 ## P0 — 立刻提升稳定性
 

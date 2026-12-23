@@ -34,7 +34,9 @@
 
 ## 记录在案的移除标准
 
-- **文本模式（`SWAYBOT_FORCE_TEXT_MODE` + `system.j2` + `parsing.py` 回退层）**：2026 年不支持原生
-  tool call 的模型已基本消失，残余风险只在部署侧（自建 vLLM 未开 `--enable-auto-tool-choice` 等）。
-  自动降级触发时会打 `model.text_mode_fallback` 事件。**若某个网关时代的完整使用期间该事件零触发，
-  即删除整套文本模式**——由记录的证据决定，而非当时的判断。
+- **文本模式（`SWAYBOT_FORCE_TEXT_MODE` + `system.j2` + `parsing.py` 回退层）**：**已按本条标准删除
+  （2026-12-24）**。证据：本地全量证据扫描——`experiments/` 下 1087 个文件与 `~/.swaybot` 全部 7 个文件
+  （runs/sessions/memory/violations）里 `model.text_mode_fallback` 事件与全部自动降级签名零触发；
+  tracked 文件中的命中均为源码/测试/文档本身。端点拒绝 tool call 现在显式报错（`metadata["error"]` →
+  `model_failed`），不再静默降级；`PROSE_TOOL_TAG_RE` / `fallback_action` 等仍有非文本模式活调用者的
+  助手保留在 `parsing.py`。
