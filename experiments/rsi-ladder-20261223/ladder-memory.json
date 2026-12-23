@@ -112,5 +112,119 @@
     "refuted_count": 0,
     "last_verified_at": "",
     "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:21:21.907454+00:00",
+    "content": "Moving diagonally toward the goal (southeast) then following the corridor eastward efficiently reached the goal in only 6 steps, suggesting reading the corridor direction and committing to steady movement in one direction works well in MiniHack-Corridor-R2-v0.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:21:21.909675+00:00",
+    "content": "Reward is only granted on reaching the goal (0.00 for all intermediate moves, 1.00 on the final step), so short episodes with no message events indicate a safe, direct path with no hazards or combat encountered along the way.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:32:20.197505+00:00",
+    "content": "Oscillating between opposite moves (northwest/southeast, west/east) repeated across all 60 steps yielded only reward=0.00 and ended in TIMEOUT: undoing each move cancels progress, so commit to a consistent directional strategy instead of ping-ponging.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:32:20.199702+00:00",
+    "content": "When many consecutive actions all return reward=0.00 with no message changes, the policy is stuck in a loop; after a few unproductive steps, switch actions to a direction not recently tried rather than repeating a known-failing pair.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:32:27.770210+00:00",
+    "content": "In MiniHack-Corridor-R2-v0, the goal can be reached with a single move: action=east at step 0 yielded reward=1.00 and a WIN, so the staircase/exit can be directly adjacent to the spawn position.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen2",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T20:32:27.771523+00:00",
+    "content": "Immediate high reward confirms the exit direction without exploration: when the first step toward a direction gives full reward (1.00) and an empty message log, prioritizing a quick directional move can finish corridor episodes in 1 step rather than wandering or fighting.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
   }
 ]
