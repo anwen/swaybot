@@ -1,6 +1,7 @@
 import sys
-sys.path.insert(0, "/Users/askender/aix1/swaybot/experiments/nethack-20261028")
-sys.path.insert(0, "/Users/askender/aix1/swaybot")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from _env import load_env
 load_env()
 from benchmarks.nethack.adapter import *
