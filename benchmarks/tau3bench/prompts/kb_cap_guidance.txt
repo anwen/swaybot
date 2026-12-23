@@ -1,0 +1,1 @@
+You have searched the knowledge base enough times. Do NOT call KB_search again. Synthesize what you found and call final_answer with a concise answer now.

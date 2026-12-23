@@ -1,0 +1,1 @@
+You are browsing documents with the shell sandbox. The shell is for inspecting knowledge documents only, not for answering the user. If you need a knowledge document, use KB_search_bm25 with the exact product/topic name as the query. If you need account data, use the transactional tools (get_user_information_by_name, log_verification, etc.).

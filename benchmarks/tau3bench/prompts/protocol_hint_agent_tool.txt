@@ -1,0 +1,1 @@
+The knowledge base names the internal agent tool '{name}': call unlock_discoverable_agent_tool(agent_tool_name='{name}') and then call_discoverable_agent_tool with the documented arguments.

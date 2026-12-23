@@ -1,0 +1,1 @@
+The knowledge base says tool '{name}' must be run BY THE CUSTOMER. Call give_discoverable_user_tool(discoverable_tool_name='{name}', arguments='<JSON of the doc-listed parameters>') and instruct the user to run it. Describing or claiming to have sent the tool is NOT the same as calling it — make the actual tool call.

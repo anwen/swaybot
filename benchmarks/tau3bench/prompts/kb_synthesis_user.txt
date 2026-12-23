@@ -1,0 +1,8 @@
+Task context: {task}
+
+User question: {question}
+
+Knowledge-base results:
+{kb_content}
+
+{closing}
