@@ -3,7 +3,7 @@ import inspect
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Callable, Union, get_args, get_origin
 
 from ..logging import log_event
 from ..request_context import RequestContext, current_context
