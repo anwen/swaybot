@@ -811,7 +811,10 @@ def run_episode(task_id: str, mode: str, brain, *, max_steps: int, seed: int,
 # --- resumable JSONL output -------------------------------------------------
 
 
-def _existing_episode_keys(path: Path) -> set[tuple[str, str, int]]:
+def _existing_episode_keys(path: Path) -> set[tuple[str, str, int, int]]:
+    """Dedup key includes the seed: different experiment rounds reuse
+    (mode, task, ep) with different seeds (e.g. pilot@1024 seeds 2100+
+    vs the 4096 comparison seeds 2300+) and must not collide."""
     if not path.exists():
         return set()
     keys = set()
@@ -821,7 +824,7 @@ def _existing_episode_keys(path: Path) -> set[tuple[str, str, int]]:
         except json.JSONDecodeError:
             continue
         if rec.get("type") == "episode":
-            keys.add((rec["mode"], rec["task"], rec["ep"]))
+            keys.add((rec["mode"], rec["task"], rec["ep"], rec["seed"]))
     return keys
 
 

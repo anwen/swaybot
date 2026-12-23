@@ -1,0 +1,22 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[resume] ('calc', 'MiniHack-Wield-Fixed-v0', 0) already recorded, skip
+[resume] ('calc', 'MiniHack-Wield-Fixed-v0', 1) already recorded, skip
+[resume] ('calc', 'MiniHack-Wield-Fixed-v0', 2) already recorded, skip
+[resume] ('calc', 'MiniHack-Wield-Fixed-v0', 3) already recorded, skip
+[MiniHack-Eat-v0 calc ep0] WIN steps=3 reward=0.99 parse_fail=1 fallback=1 (11s)
+[MiniHack-Eat-v0 calc ep1] WIN steps=6 reward=0.99 parse_fail=4 fallback=4 (38s)
+[MiniHack-Eat-v0 calc ep2] WIN steps=6 reward=0.99 parse_fail=4 fallback=4 (30s)
+[MiniHack-Eat-v0 calc ep3] WIN steps=5 reward=0.99 parse_fail=3 fallback=3 (30s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-ClosedDoor-v0           win 0/2 avg_steps=60.0 parse_fail=77 fallback=77
+calc                 MiniHack-Eat-v0                  win 4/4 avg_steps=5.0 parse_fail=12 fallback=12
+calc                 MiniHack-MazeWalk-9x9-v0         win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-MazeWalk-Mapped-9x9-v0  win 2/2 avg_steps=2.5 parse_fail=5 fallback=5
+calc                 MiniHack-PutOn-Fixed-v0          win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Read-Fixed-v0           win 2/2 avg_steps=18.0 parse_fail=14 fallback=14
+calc                 MiniHack-Room-Trap-5x5-v0        win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-Wear-Fixed-v0           win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Wield-Fixed-v0          win 3/4 avg_steps=19.0 parse_fail=32 fallback=32
+calc                 MiniHack-Zap-Fixed-v0            win 2/2 avg_steps=6.5 parse_fail=5 fallback=5
