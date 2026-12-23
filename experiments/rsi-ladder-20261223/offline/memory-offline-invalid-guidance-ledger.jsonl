@@ -1,0 +1,2 @@
+{"content": "offline placeholder rule: prefer the move that closes distance to the '>' tile", "credibility": 0.6, "corroborated": false, "source": "offline2-ladder-gen1", "projected_gens": [1], "ever_projected": true}
+{"content": "offline placeholder rule: stop repeating a direction that just bumped into a wall", "credibility": 0.6, "corroborated": false, "source": "offline2-ladder-gen1", "projected_gens": [1], "ever_projected": true}

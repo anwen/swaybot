@@ -1,0 +1,2 @@
+{"gen": 1, "arm": "learn", "task": "MiniHack-Room-5x5-v0", "ep": 0, "attempt": 0, "success": false, "steps": 6, "total_reward": -0.02, "parse_fail_steps": 0, "model_fail_steps": 1, "invalid": true, "guidance_chars": 0, "events": ["step0:model_failed"], "ts": "2026-12-24T01:24:28"}
+{"gen": 1, "arm": "learn", "task": "MiniHack-Room-5x5-v0", "ep": 0, "attempt": 1, "success": false, "steps": 6, "total_reward": -0.02, "parse_fail_steps": 0, "model_fail_steps": 0, "invalid": false, "guidance_chars": 0, "events": [], "ts": "2026-12-24T01:24:28"}
