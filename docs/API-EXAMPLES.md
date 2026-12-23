@@ -7,7 +7,8 @@
 
 ```bash
 # 从 swaybot .env 读取配置（API_KEY / API_BASE / MODEL）
-source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swaybot/.env | sed 's/^/export /')
+# 把 /path/to/swaybot 换成本地仓库路径；不要把真实路径写进文档或提交
+source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /path/to/swaybot/.env | sed 's/^/export /')
 ```
 
 - `SWAYBOT_API_BASE`：编程套餐端点 `https://open.bigmodel.cn/api/coding/paas/v4`
@@ -18,7 +19,7 @@ source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swayb
 ## 1. 最简调用（hello world）
 
 ```bash
-source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swaybot/.env | sed 's/^/export /')
+source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /path/to/swaybot/.env | sed 's/^/export /')
 
 curl -sS "$SWAYBOT_API_BASE/chat/completions" \
   -H "Authorization: Bearer $SWAYBOT_API_KEY" \
@@ -56,7 +57,7 @@ curl -sS "$GLM_BASE/chat/completions" \
 ## 3. 工具调用（function calling）
 
 ```bash
-source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swaybot/.env | sed 's/^/export /')
+source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /path/to/swaybot/.env | sed 's/^/export /')
 
 curl -sS "$SWAYBOT_API_BASE/chat/completions" \
   -H "Authorization: Bearer $SWAYBOT_API_KEY" \
@@ -239,7 +240,7 @@ curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/models" \
 最小复现（把限流错误直接打在终端上）：
 
 ```bash
-source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swaybot/.env | sed 's/^/export /')
+source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /path/to/swaybot/.env | sed 's/^/export /')
 
 curl -sS -w '\nHTTP %{http_code}\n' "$SWAYBOT_API_BASE/chat/completions" \
   -H "Authorization: Bearer $SWAYBOT_API_KEY" \
