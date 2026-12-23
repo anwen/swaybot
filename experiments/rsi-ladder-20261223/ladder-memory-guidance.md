@@ -1,0 +1,6 @@
+- Persistent diagonal movement (southeast, used in 12 of 15 steps) efficiently traverses a 15x15 room straight to the goal, yielding a win with reward 1.00 on the final step.
+- When diagonal movement alone stalls (steps 4, 10 with no reward change), inserting single straight-line corrections like east (step 5) or south (step 11) re-aligns the path along walls before resuming diagonal travel.
+- Persisting with a single consistent direction (southeast, repeated 14 times) directly won this simple room episode with reward 1.00 on the final step — steady movement toward the goal is sufficient when the layout is unobstructed.
+- Rewards here are terminal-only/sparse: all 13 transit steps gave 0.00 and the win reward appeared only at step 13, so zero feedback mid-transit does not indicate the movement strategy is wrong.
+- Beeline toward the goal with repeated diagonal moves: committing to 'southeast' on 13 of 15 steps in the open 15x15 room reached the exit directly, with the reward 1.00 arriving on the final move.
+- Don't abandon a working strategy on zero intermediate rewards: every step scored 0.00 until the last move, so persist in the goalward direction instead of switching course or exploring.
