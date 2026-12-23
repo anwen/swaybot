@@ -6,7 +6,6 @@ from .loop_guards import NonConvergenceGuard, RepeatCallGuard
 from .models import (
     FallbackModel,
     Model,
-    ModelResponse,
     OpenAIModel,
     RecordingModel,
     normalize_response,
