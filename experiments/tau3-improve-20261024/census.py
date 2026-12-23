@@ -399,8 +399,13 @@ def classify(ext: dict) -> dict:
             name_wrong = any(w["key"] in NAME_KEYS and w["key"] in exp
                              and w["expected"] != w["actual"] for w in d["wrong"])
             if name_wrong and not inner_called:
-                sub = "wrong_tool_selected"  # wrapper used for a different tool
-            elif name_wrong and inner_called:
+                # wrapper used for other tools; the needed inner tool was never
+                # called -> B-family (tool never established), not a param error
+                b.append({"action_id": a["action_id"], "tool": a["tool"],
+                          "requestor": a["requestor"], "tool_type": a["tool_type"],
+                          "subtype": "needed_tool_never_called"})
+                continue
+            if name_wrong and inner_called:
                 sub = "right_tool_called_name_field_off"
             elif not d["wrong"] and d["extra"]:
                 sub = "extra_args_only"
