@@ -169,9 +169,6 @@ _CREDIT_CARD_TASK_KEYWORDS = (
     "which card",
 )
 
-# Credit-card comparison plan: one step per line of the prompt file.
-_CREDIT_CARD_PLAN = _prompt_text("credit_card_plan").splitlines()
-
 
 @dataclass
 class SwayBotState:
@@ -184,7 +181,6 @@ class SwayBotState:
 
     messages: list[dict] = field(default_factory=list)
     step: int = 0
-    plan: list[str] = field(default_factory=list)
     force_final: bool = False
     kb_search_count: int = 0
     kb_exhausted: bool = False
@@ -844,41 +840,6 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             text = extract_message_content(message)
             if text and not self._task:
                 self._task = text
-                state.plan = self._generate_plan()
-
-    def _generate_plan(self) -> list[str]:
-        """Generate an explicit step-by-step plan for the task.
-
-        The plan is stored in the state and fed back into the brain on every
-        subsequent turn so multi-step tasks stay on track.
-        """
-        if not self._task:
-            return []
-
-        task_lower = self._task.lower()
-        if any(kw in task_lower for kw in _CREDIT_CARD_TASK_KEYWORDS):
-            return list(_CREDIT_CARD_PLAN)
-
-        perception: dict[str, Any] = {
-            "task": self._task,
-            "step": 0,
-            "max_steps": self._max_steps,
-            "messages": [{"role": "user", "content": self._task}],
-            "tool_descriptions": self._registry.schemas(),
-            "available_tools": self._registry.names(),
-            "planning": True,
-        }
-        if self._behavior_guidance:
-            perception["behavior_guidance"] = self._behavior_guidance
-        try:
-            plan_action = self._brain.think(perception, self._registry.names())
-            steps = plan_action.get("args", {}).get("steps", [])
-            if isinstance(steps, list) and all(isinstance(s, str) for s in steps):
-                return steps
-        except Exception:
-            pass
-        # Planning is advisory; failures should not block the run.
-        return []
 
     # ------------------------------------------------------------------
     # HalfDuplexAgent interface
@@ -1038,8 +999,6 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             "tool_descriptions": tool_descriptions_for_brain,
             "available_tools": available_tools_for_brain,
         }
-        if state.plan:
-            perception["plan"] = state.plan
         if behavior_guidance:
             perception["behavior_guidance"] = behavior_guidance
 

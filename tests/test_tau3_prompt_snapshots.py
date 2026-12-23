@@ -92,7 +92,7 @@ class _RecordingBrain:
         self.perceptions.append(perception)
         if self.actions:
             return self.actions.pop(0)
-        # Safe default: a plain final answer (also yields an empty plan).
+        # Safe default: a plain final answer.
         return {"name": "final_answer", "args": {"answer": "ok"}}
 
 
@@ -137,7 +137,7 @@ def _kb_call_messages(tool_name, count):
 
 
 def _main_guidance(brain):
-    """The behavior_guidance the brain saw on the (non-planning) turn."""
+    """The behavior_guidance the brain saw on the task turn."""
     return brain.perceptions[-1]["behavior_guidance"]
 
 
@@ -178,12 +178,6 @@ def test_guidance_extra_file_missing_equals_default(monkeypatch, tmp_path):
     agent = _make_agent(domain_policy="")
     default = (GOLDEN_DIR / "tau3-guidance-default.txt").read_text(encoding="utf-8")
     assert agent._build_behavior_guidance() == default
-
-
-def test_credit_card_plan():
-    from benchmarks.tau3bench.adapter import _CREDIT_CARD_PLAN
-
-    _snapshot("tau3-credit-card-plan", "\n".join(_CREDIT_CARD_PLAN))
 
 
 # ---------------------------------------------------------------------------
@@ -341,7 +335,8 @@ def test_turn_plain_guidance(monkeypatch):
     agent.generate_next_message(
         UserMessage(role="user", content="What cards do you offer?"), state
     )
-    assert len(brain.perceptions) == 2  # planning turn + main turn
+    # One brain call per turn — the old up-front planning call is gone.
+    assert len(brain.perceptions) == 1
     _snapshot("tau3-turn-plain-guidance", _main_guidance(brain))
 
 
@@ -349,7 +344,6 @@ def test_turn_force_final_guidance(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "final_answer", "args": {"answer": "All set."}},
         ]
     )
@@ -366,7 +360,6 @@ def test_turn_kb_cap_guidance(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "final_answer", "args": {"answer": "Here is the answer."}},
         ]
     )
@@ -400,7 +393,6 @@ def test_turn_shell_cap_guidance(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "final_answer", "args": {"answer": "Done browsing."}},
         ]
     )
@@ -417,7 +409,6 @@ def test_turn_shell_nudge_guidance(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "final_answer", "args": {"answer": "Will use KB_search."}},
         ]
     )
@@ -435,7 +426,6 @@ def test_turn_protocol_hints_guidance(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "final_answer", "args": {"answer": "Will do."}},
         ]
     )
@@ -456,7 +446,6 @@ def test_unknown_tool_message(monkeypatch):
     monkeypatch.delenv("SWAYBOT_EXTRA_GUIDANCE_FILE", raising=False)
     brain = _RecordingBrain(
         [
-            {"name": "final_answer", "args": {"answer": "ignored plan"}},
             {"name": "warp_drive_engage", "args": {}},
         ]
     )
