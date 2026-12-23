@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Protocol, cast, runtime_checkable
+from typing import Callable, Protocol, cast, runtime_checkable
 
 
 try:
@@ -339,6 +339,35 @@ def _is_retryable(exc: Exception) -> bool:
     return True
 
 
+# Provider throttle body codes. bigmodel's account-level rate limit (measured
+# 2026-12-23, experiments/ratelimit-probe-20261223/) answers HTTP 429 with body
+# {"error": {"code": "1302", ...}} (the SDK unwraps the envelope onto exc.body);
+# the body-code check survives gateways that surface the code on another status.
+_THROTTLE_BODY_CODES = frozenset({"1302"})
+
+
+def _body_error_code(exc: Exception) -> str | None:
+    """Best-effort provider error code from a failed response body."""
+    body = getattr(exc, "body", None)
+    if not isinstance(body, dict):
+        return None
+    for candidate in (body, body.get("error")):
+        if isinstance(candidate, dict) and candidate.get("code") is not None:
+            return str(candidate["code"])
+    return None
+
+
+def _is_rate_limited(exc: Exception) -> bool:
+    """True for provider rate limits (HTTP 429 or a known throttle body code).
+    Separate from _is_retryable so rate limits carry their own (longer)
+    budget; 5xx/timeout/connection keep the historical one."""
+    if APIStatusError is None or not isinstance(exc, APIStatusError):
+        return False
+    return getattr(exc, "status_code", None) == 429 or (
+        _body_error_code(exc) in _THROTTLE_BODY_CODES
+    )
+
+
 class OpenAIModel:
     """OpenAI-compatible text generation backend."""
 
@@ -370,6 +399,13 @@ class OpenAIModel:
         self.max_retries = max_retries
         self.backoff = backoff
         self.timeout = timeout
+        # Rate-limit budget, independent of max_retries/backoff (those keep the
+        # historical 5xx/timeout behavior): account throttles persist minutes and
+        # the old ~7s budget nearly always exhausted into a silent None. Defaults
+        # wait 2/4/8/16/30s = 60s total, each capped at 30s.
+        self.rate_limit_retries = int(os.environ.get("SWAYBOT_RATE_LIMIT_RETRIES", "5"))
+        self.rate_limit_backoff = float(os.environ.get("SWAYBOT_RATE_LIMIT_BACKOFF", "2"))
+        self.rate_limit_max_wait = float(os.environ.get("SWAYBOT_RATE_LIMIT_MAX_WAIT", "30"))
         # Explicit reasoning-budget switch for providers that gate thinking
         # behind a request parameter (bigmodel GLM: `thinking.type`). None =
         # provider default; True/False force it. Without it GLM endpoints run
@@ -442,7 +478,11 @@ class OpenAIModel:
     ) -> ModelResponse | str | None:
         last_error = ""
         openai_tools = self._build_openai_tools(tools)
-        for attempt in range(self.max_retries + 1):
+        # Independent retry budgets: rate limits get the long one; all other
+        # errors keep the historical max_retries/backoff behavior exactly.
+        rate_retries = 0
+        general_retries = 0
+        while True:
             start = time.perf_counter()
             try:
                 kwargs = self._prepare_kwargs(messages, openai_tools, stream_callback)
@@ -463,6 +503,8 @@ class OpenAIModel:
                 last_error = str(exc)
                 if metadata is not None:
                     metadata["error"] = last_error
+                from .logging import log_event
+
                 # Some providers accept chat completions but reject native tool-calling.
                 # Drop the tools parameter and retry immediately; the system prompt
                 # still describes available tools as JSON schema.
@@ -479,15 +521,40 @@ class OpenAIModel:
                     or "enable-auto-tool-choice" in lowered
                     or "tool_call_parser" in lowered
                 ):
-                    from .logging import log_event
-
                     log_event("model.text_mode_fallback", error=last_error[:200])
                     openai_tools = []
                     continue
+                if _is_rate_limited(exc):
+                    fields = {
+                        "status_code": getattr(exc, "status_code", None),
+                        "error_code": _body_error_code(exc),
+                        "error": last_error[:200],
+                    }
+                    if rate_retries < self.rate_limit_retries:
+                        wait = min(
+                            self.rate_limit_backoff * (2 ** rate_retries),
+                            self.rate_limit_max_wait,
+                        )
+                        rate_retries += 1
+                        log_event(
+                            "model.rate_limited",
+                            attempt=rate_retries,
+                            wait_seconds=wait,
+                            **fields,
+                        )
+                        time.sleep(wait)
+                        continue
+                    log_event(
+                        "model.rate_limit_exhausted", attempts=rate_retries, **fields
+                    )
+                    break
                 if not _is_retryable(exc):
                     break
-                if attempt < self.max_retries:
-                    time.sleep(self.backoff * (2 ** attempt))
+                if general_retries < self.max_retries:
+                    time.sleep(self.backoff * (2 ** general_retries))
+                    general_retries += 1
+                    continue
+                break
         return None
 
     def _prepare_kwargs(

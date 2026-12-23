@@ -273,3 +273,296 @@ def test_recording_model_captures_reasoning(tmp_path):
     assert model.generate([{"role": "user", "content": "q"}]).text == "2"
     line = json.loads(tmp_path.glob("model-io-*.jsonl").__next__().read_text().splitlines()[0])
     assert line["reasoning"] == "I should compute 1+1 carefully."
+
+
+# --- Rate-limit retry budget (429 / bigmodel 1302) ------------------------
+# Contract (measured 2026-12-23, experiments/ratelimit-probe-20261223/):
+# bigmodel's account-level throttle answers HTTP 429 (openai SDK raises
+# RateLimitError, status_code=429, body={"code": "1302", ...}). Rate limits
+# get their own, longer retry budget + typed events; 5xx keeps the old one.
+
+def _api_error(exc_cls, status_code, body):
+    """Build an openai SDK status error the way the real client raises it:
+    exc.body carries the provider error dict (bigmodel: {"code": "1302"})."""
+    import httpx
+
+    request = httpx.Request("POST", "http://x/v1/chat/completions")
+    response = httpx.Response(status_code, request=request, json={"error": body})
+    return exc_cls(f"Error code: {status_code}", response=response, body=body)
+
+
+def _ok_response(text="done"):
+    from unittest.mock import MagicMock
+
+    ok = MagicMock()
+    ok.choices = [MagicMock()]
+    ok.choices[0].message.content = text
+    ok.choices[0].finish_reason = "stop"
+    ok.usage = None
+    return ok
+
+
+def _make_model(monkeypatch, side_effect, env=None, **kwargs):
+    """OpenAIModel with a mocked SDK client; no network. side_effect follows
+    MagicMock semantics (exception instances raise; values are returned).
+    ``env`` sets SWAYBOT_* vars before construction (the rate-limit knobs are
+    read from the environment in __init__)."""
+    from unittest.mock import MagicMock, patch
+
+    import swaybot.models as models_mod
+
+    for var in (
+        "SWAYBOT_RATE_LIMIT_RETRIES",
+        "SWAYBOT_RATE_LIMIT_BACKOFF",
+        "SWAYBOT_RATE_LIMIT_MAX_WAIT",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    for key, value in (env or {}).items():
+        monkeypatch.setenv(key, value)
+    with patch.object(models_mod, "OpenAI"):
+        model = models_mod.OpenAIModel(
+            api_key="k", base_url="http://x/v1", model="m", **kwargs
+        )
+    model._client.chat.completions.create = MagicMock(side_effect=side_effect)
+    return model
+
+
+def _capture_sleeps(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr("swaybot.models.time.sleep", sleeps.append)
+    return sleeps
+
+
+def _rate_error(body=None):
+    from openai import RateLimitError
+
+    return _api_error(RateLimitError, 429, body)
+
+
+def test_rate_limit_transient_then_succeeds_with_events(monkeypatch):
+    """Two 429s then success: retried on the rate-limit backoff, events per
+    retry, no exhausted event, result is a real response (never None)."""
+    import io
+    import json
+    import logging
+
+    from swaybot.logging import JSONFormatter
+
+    sleeps = _capture_sleeps(monkeypatch)
+    model = _make_model(monkeypatch, [_rate_error(), _rate_error(), _ok_response()])
+
+    logger = logging.getLogger("swaybot.events")
+    original_handlers, original_propagate = list(logger.handlers), logger.propagate
+    logger.handlers, logger.propagate = [], False
+    logger.setLevel(logging.INFO)
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(JSONFormatter())
+    logger.addHandler(handler)
+    try:
+        response = model.generate([{"role": "user", "content": "q"}])
+    finally:
+        logger.handlers, logger.propagate = original_handlers, original_propagate
+
+    assert response is not None and response.text == "done"
+    assert sleeps == [2.0, 4.0]  # backoff*2**k, uncapped at these values
+    events = [
+        json.loads(line)["event"]
+        for line in stream.getvalue().splitlines()
+        if line.strip()
+    ]
+    assert [e["type"] for e in events] == ["model.rate_limited", "model.rate_limited"]
+    assert events[0]["attempt"] == 1 and events[0]["wait_seconds"] == 2.0
+    assert events[1]["attempt"] == 2 and events[1]["wait_seconds"] == 4.0
+    assert all(e["status_code"] == 429 for e in events)
+    assert not any(e["type"] == "model.rate_limit_exhausted" for e in events)
+
+
+def test_rate_limit_exhausted_returns_none_and_emits_event(monkeypatch):
+    """Sustained 429: exactly 1 + rate_limit_retries attempts, backoff grows
+    to the cap, exhausted event fires, then None (existing contract kept)."""
+    import io
+    import json
+    import logging
+
+    from openai import RateLimitError
+    from swaybot.logging import JSONFormatter
+
+    sleeps = _capture_sleeps(monkeypatch)
+    create_calls = {"n": 0}
+
+    def _always_rate_limited(*_args, **_kwargs):
+        create_calls["n"] += 1
+        raise _api_error(
+            RateLimitError, 429, {"code": "1302", "message": "rate limited"}
+        )
+
+    model = _make_model(monkeypatch, _always_rate_limited)
+    model.rate_limit_retries = 3
+    metadata: dict = {}
+
+    logger = logging.getLogger("swaybot.events")
+    original_handlers, original_propagate = list(logger.handlers), logger.propagate
+    logger.handlers, logger.propagate = [], False
+    logger.setLevel(logging.INFO)
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(JSONFormatter())
+    logger.addHandler(handler)
+    try:
+        response = model.generate([{"role": "user", "content": "q"}], metadata=metadata)
+    finally:
+        logger.handlers, logger.propagate = original_handlers, original_propagate
+
+    assert response is None
+    assert create_calls["n"] == 4  # 1 initial + 3 rate-limit retries
+    assert sleeps == [2.0, 4.0, 8.0]
+    assert "429" in metadata["error"]
+    events = [
+        json.loads(line)["event"]
+        for line in stream.getvalue().splitlines()
+        if line.strip()
+    ]
+    assert [e["type"] for e in events] == ["model.rate_limited"] * 3 + [
+        "model.rate_limit_exhausted"
+    ]
+    assert [e["attempt"] for e in events[:3]] == [1, 2, 3]
+    exhausted = events[-1]
+    assert exhausted["attempts"] == 3
+    assert exhausted["status_code"] == 429
+    assert exhausted["error_code"] == "1302"
+
+
+def test_bigmodel_1302_body_code_is_rate_limited_even_off_429(monkeypatch):
+    """The body-code detection is belt-and-braces: a 1302 riding on a status
+    the generic policy would never retry (400) still gets the rate budget."""
+    from openai import APIStatusError
+
+    sleeps = _capture_sleeps(monkeypatch)
+    model = _make_model(
+        monkeypatch,
+        [
+            _api_error(APIStatusError, 400, {"code": "1302", "message": "rate"}),
+            _ok_response(),
+        ],
+    )
+    response = model.generate([{"role": "user", "content": "q"}])
+    assert response is not None and response.text == "done"
+    assert sleeps == [2.0]  # retried on the rate-limit backoff, not given up
+
+
+def test_server_error_retry_budget_unchanged(monkeypatch):
+    """Regression: 5xx keeps the pre-change budget exactly (max_retries=3 →
+    4 attempts, sleeps 1/2/4s) and emits no rate-limit events."""
+    import io
+    import logging
+
+    from openai import InternalServerError
+    from swaybot.logging import JSONFormatter
+
+    sleeps = _capture_sleeps(monkeypatch)
+    create_calls = {"n": 0}
+
+    def _always_500(*_args, **_kwargs):
+        create_calls["n"] += 1
+        raise _api_error(InternalServerError, 500, {"message": "boom"})
+
+    model = _make_model(monkeypatch, _always_500, max_retries=3, backoff=1.0)
+
+    logger = logging.getLogger("swaybot.events")
+    original_handlers, original_propagate = list(logger.handlers), logger.propagate
+    logger.handlers, logger.propagate = [], False
+    logger.setLevel(logging.INFO)
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(JSONFormatter())
+    logger.addHandler(handler)
+    try:
+        response = model.generate([{"role": "user", "content": "q"}])
+    finally:
+        logger.handlers, logger.propagate = original_handlers, original_propagate
+
+    assert response is None
+    assert create_calls["n"] == 4
+    assert sleeps == [1.0, 2.0, 4.0]
+    assert stream.getvalue().strip() == ""  # 5xx path stays silent, as before
+
+
+def test_rate_limit_budgets_are_independent(monkeypatch):
+    """A 429 between 5xx attempts must not advance the 5xx budget (and vice
+    versa): each error class sleeps on its own backoff sequence."""
+    from openai import InternalServerError
+
+    sleeps = _capture_sleeps(monkeypatch)
+    model = _make_model(
+        monkeypatch,
+        [_rate_error(), _api_error(InternalServerError, 500, None), _ok_response()],
+    )
+    response = model.generate([{"role": "user", "content": "q"}])
+    assert response is not None
+    assert sleeps == [2.0, 1.0]  # rate backoff, then general backoff from 0
+
+
+def test_rate_limit_config_via_env(monkeypatch):
+    """SWAYBOT_RATE_LIMIT_* tune retries/backoff/cap without code changes."""
+    sleeps = _capture_sleeps(monkeypatch)
+    model = _make_model(
+        monkeypatch,
+        iter([_rate_error(), _rate_error(), _rate_error()]),
+        env={
+            "SWAYBOT_RATE_LIMIT_RETRIES": "2",
+            "SWAYBOT_RATE_LIMIT_BACKOFF": "20",
+            "SWAYBOT_RATE_LIMIT_MAX_WAIT": "25",
+        },
+    )
+    assert model.rate_limit_retries == 2
+    response = model.generate([{"role": "user", "content": "q"}])
+    assert response is None
+    assert sleeps == [20.0, 25.0]  # second wait clamped by MAX_WAIT
+
+
+def test_rate_limit_retry_streaming_path(monkeypatch):
+    """Streaming requests hit the same retry branch: a 429 before the stream
+    starts is retried, then tokens flow through the stream callback."""
+    from unittest.mock import MagicMock
+
+    sleeps = _capture_sleeps(monkeypatch)
+
+    class _FakeStream:
+        def __init__(self, tokens):
+            self._tokens = tokens
+
+        def __iter__(self):
+            for token in self._tokens:
+                chunk = MagicMock()
+                chunk.choices = [MagicMock()]
+                chunk.choices[0].delta.content = token
+                yield chunk
+
+    model = _make_model(monkeypatch, [_rate_error(), _FakeStream(["OK"])])
+    chunks: list[str] = []
+    response = model.generate(
+        [{"role": "user", "content": "q"}], stream_callback=chunks.append
+    )
+    assert response is not None and response.text == "OK"
+    assert "".join(chunks) == "OK"
+    assert sleeps == [2.0]
+
+
+def test_body_error_code_shapes():
+    """_body_error_code handles the SDK-unwrapped body, the raw envelope, and
+    numeric codes; non-dict bodies yield None."""
+    import swaybot.models as models_mod
+    from openai import APIStatusError
+    import httpx
+
+    def _err(body):
+        request = httpx.Request("POST", "http://x/v1")
+        response = httpx.Response(429, request=request, json={"error": body})
+        return APIStatusError("err", response=response, body=body)
+
+    assert models_mod._body_error_code(_err({"code": "1302"})) == "1302"
+    assert models_mod._body_error_code(_err({"error": {"code": "1302"}})) == "1302"
+    assert models_mod._body_error_code(_err({"code": 1302})) == "1302"
+    assert models_mod._body_error_code(_err(None)) is None
+    assert models_mod._body_error_code(_err({"message": "no code"})) is None

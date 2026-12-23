@@ -207,3 +207,49 @@ curl -sS "https://open.bigmodel.cn/api/coding/paas/v4/models" \
 - 端点是 `https://open.bigmodel.cn/api/coding/paas/v4`（编程套餐 key 必须走这个
   带 `/coding/` 的路径；标准端点 `/api/paas/v4` 会报余额不足）
 - 返回里 `choices[0].message.content` 是文本答案，`tool_calls` 是函数调用
+
+## 限流（错误码 1302）的表现与应对
+
+实测于 2026-12-23（`experiments/ratelimit-probe-20261223/`，11 个代理并发时段，
+编程套餐 key，极小请求 max_tokens=32）。账户级限流是**间歇性**的：同一分钟内
+间隔 5-6 秒的 6 个请求里 4 成功 2 被拒；并发代理多时可达 100% 被拒。
+
+**表现（curl 与 openai SDK 两种视角）：**
+
+- HTTP 状态码是 **429**，响应体：
+  `{"error":{"code":"1302","message":"您的账户已达到速率限制，请您控制请求频率"}}`
+- openai SDK（v2.16）抛 **`openai.RateLimitError`**（`APIStatusError` 子类），
+  `status_code=429`；SDK 会把信封拆开，`exc.body` 是
+  `{"code": "1302", "message": "..."}`（外层 `{"error": ...}` 已剥掉）。
+- 响应头**没有** `Retry-After` / `X-RateLimit-*` 之类的提示，只能自己退避。
+- 注意：SDK 没有原生的 `thinking` 参数——要传 `extra_body={"thinking": {...}}`；
+  当作顶层 kwarg 传会得到 `TypeError`（与限流无关，但排查时容易混淆）。
+
+**swaybot 的应对（`swaybot/models.py`）：**
+
+- 限流判定：HTTP 429 或响应体携带已知限流码（当前 `1302`）。
+- 独立于 5xx 的重试预算：默认 5 次重试、退避 2/4/8/16/30 秒（单次封顶 30 秒，
+  总计 60 秒），环境变量 `SWAYBOT_RATE_LIMIT_RETRIES` /
+  `SWAYBOT_RATE_LIMIT_BACKOFF` / `SWAYBOT_RATE_LIMIT_MAX_WAIT` 可调。
+- 每次限流重试发 `model.rate_limited` 事件（attempt / wait_seconds /
+  status_code / error_code）；预算用尽发 `model.rate_limit_exhausted` 后仍按
+  既有契约返回 None——调用方（LLMBrain）会走回退动作，事件保证了失败可归因。
+- 5xx/超时/连接错误的重试行为保持原样（3 次、1/2/4 秒）。
+
+最小复现（把限流错误直接打在终端上）：
+
+```bash
+source <(grep -E '^SWAYBOT_(API_KEY|API_BASE|MODEL)=' /Users/askender/aix1/swaybot/.env | sed 's/^/export /')
+
+curl -sS -w '\nHTTP %{http_code}\n' "$SWAYBOT_API_BASE/chat/completions" \
+  -H "Authorization: Bearer $SWAYBOT_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"model\": \"$SWAYBOT_MODEL\",
+    \"messages\": [{\"role\": \"user\", \"content\": \"Reply with exactly: OK\"}],
+    \"max_tokens\": 32,
+    \"temperature\": 0.0,
+    \"thinking\": {\"type\": \"disabled\"}
+  }"
+# 被限时：HTTP 429 + 上面的 1302 体；正常：HTTP 200 + choices[0].message.content == "OK"
+```
