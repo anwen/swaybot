@@ -284,13 +284,6 @@ def extract(transcript: dict, tdef) -> dict:
             same_inner = [c for c in cands if c["tool"] == inner_t]
             if same_inner:
                 cands = same_inner
-        # user-simulator ###TRANSFER### acts as a request_human_agent_transfer
-        # pseudo-call with no args (tau2 records it as a matched transfer)
-        if (aj["name"] == "request_human_agent_transfer" and want_role == "user"
-                and not cands and ext["ending"] == "transfer"):
-            cands.append({"role": "user", "wrapper": None, "tool": aj["name"],
-                          "raw_args": {}, "inner_args": {}, "status": "ok",
-                          "error_kind": None, "error_name": None})
         ok_cands = [c for c in cands if c["status"] == "ok"]
 
         def dscore(c):
@@ -365,7 +358,7 @@ def classify(ext: dict) -> dict:
         causes["A_missing_doc"] += 1
         ev["A"] = {"missing": ext["missing_docs"]}
 
-    b, c, d_write = [], [], []
+    b, c = [], []
     for a in ext["actions"]:
         matched = a["action_match"] or a["my_match"]
         if matched:
@@ -511,16 +504,6 @@ def combo_label(causes: Counter) -> str:
     return "+".join(parts)
 
 
-def load_rewards():
-    out = {}
-    for lane, path in RESULTS.items():
-        for line in path.read_text().splitlines():
-            d = json.loads(line)
-            out[d["task"]] = {"reward": d["reward"], "lane": lane,
-                              "seconds": d.get("seconds")}
-    return out
-
-
 def load_other_runs():
     passes = {}
     for name, path in OTHER_RUNS.items():
@@ -544,7 +527,6 @@ def main():
     args = ap.parse_args()
 
     tdefs = load_task_defs()
-    rewards = load_rewards()
 
     rows = []
     agree = Counter()

@@ -3,6 +3,7 @@
 日期：2026-12-24。纯离线：不调用任何 LLM API、不跑任何实验。
 脚本：`census.py`（机械提取 + 分类）；逐题结果：`census-v100.jsonl`（97 行 = 全部任务，失败 81 行带分类）。
 辅助：`digest.py`（人工校验用的单题摘要）。
+从别的检出（如 git worktree）运行时，用 `SWAYBOT_TAU3_DIR` 指向存有 transcripts 的实验目录。重跑 `census.py` 会逐字节重新生成本文件旁边的 `census-v100.jsonl`。
 
 ## 1. 数据与方法
 

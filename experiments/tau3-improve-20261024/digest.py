@@ -5,11 +5,13 @@ Usage: python digest.py <task_id> [--msgs]
 Reads only; prints: census row summary, tool-call sequence, KB queries,
 golden-action statuses, last messages.
 """
-import json, sys
+import json
+import os
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-MAIN = Path("/Users/askender/aix1/swaybot/experiments/tau3-improve-20261024")
+MAIN = Path(os.environ.get("SWAYBOT_TAU3_DIR") or HERE)
 TRANSCRIPTS = {"lane1": MAIN / "transcripts/full-lane1", "lane2": MAIN / "transcripts/full-lane2"}
 
 tid = sys.argv[1]
