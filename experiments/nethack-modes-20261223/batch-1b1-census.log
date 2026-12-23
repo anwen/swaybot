@@ -1,0 +1,17 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-Room-Trap-5x5-v0 calc ep0] WIN steps=2 reward=1.0 parse_fail=2 fallback=2 (10s)
+[MiniHack-Room-Trap-5x5-v0 calc ep1] WIN steps=4 reward=1.0 parse_fail=4 fallback=4 (32s)
+[MiniHack-MazeWalk-Mapped-9x9-v0 calc ep0] WIN steps=2 reward=1.0 parse_fail=2 fallback=2 (11s)
+[MiniHack-MazeWalk-Mapped-9x9-v0 calc ep1] WIN steps=3 reward=1.0 parse_fail=3 fallback=3 (17s)
+[MiniHack-MazeWalk-9x9-v0 calc ep0] WIN steps=2 reward=1.0 parse_fail=2 fallback=2 (12s)
+[MiniHack-MazeWalk-9x9-v0 calc ep1] WIN steps=4 reward=1.0 parse_fail=4 fallback=4 (24s)
+[MiniHack-ClosedDoor-v0 calc ep0] loss steps=60 reward=-0.36 parse_fail=39 fallback=39 (412s)
+[MiniHack-ClosedDoor-v0 calc ep1] loss steps=60 reward=-0.37 parse_fail=38 fallback=38 (408s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-ClosedDoor-v0           win 0/2 avg_steps=60.0 parse_fail=77 fallback=77
+calc                 MiniHack-MazeWalk-9x9-v0         win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-MazeWalk-Mapped-9x9-v0  win 2/2 avg_steps=2.5 parse_fail=5 fallback=5
+calc                 MiniHack-Room-Trap-5x5-v0        win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-Wield-Fixed-v0          win 3/4 avg_steps=19.0 parse_fail=32 fallback=32
