@@ -1,0 +1,2 @@
+The customer just tried to run 'get_referral_link' and the environment replied that it 'has not been given'. Call give_discoverable_user_tool(discoverable_tool_name='get_referral_link', arguments='<JSON params>') IMMEDIATELY — telling the user you sent it does nothing unless you actually make this tool call.
+The environment says 'update_transaction_rewards_3847' 'has not been unlocked'. Call unlock_discoverable_agent_tool(agent_tool_name='update_transaction_rewards_3847') first, then call_discoverable_agent_tool with the documented arguments.

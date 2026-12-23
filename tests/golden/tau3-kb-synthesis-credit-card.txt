@@ -1,0 +1,10 @@
+[
+  {
+    "role": "system",
+    "content": "You are a helpful banking assistant. Using ONLY the provided knowledge-base results, recommend the single best-fit personal credit card for the user's situation and state its key terms (annual fee, cash back rate, Rho-Bank+ requirement). The user wants the highest cash back and will not accept an annual fee unless it is the only option. Name the recommended card explicitly by its exact document title (e.g. 'Gold Rewards Card'). Be concise and direct."
+  },
+  {
+    "role": "user",
+    "content": "Task context: The user wants a credit card recommendation with high cash back.\n\nUser question: Which card should I get?\n\nKnowledge-base results:\nGold Rewards Card: 2.5% cash back, $0 annual fee.\n\nRecommend the best-fit personal credit card by name and give its key terms so the user can decide."
+  }
+]

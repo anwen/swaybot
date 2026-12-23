@@ -1,0 +1,8 @@
+Ask the user for their annual income.
+Ask the user whether they have an active Rho-Bank+ subscription.
+Search the knowledge base for the exact product document using the query 'Gold Rewards Card'.
+Search the knowledge base for the exact product document using the query 'Silver Rewards Card'.
+Search the knowledge base for the exact product document using the query 'Bronze Rewards Card'.
+Search the knowledge base for the exact product document using the query 'Platinum Rewards Card'.
+Compare annual fees, cash back/rewards rates, foreign transaction fees, and Rho-Bank+ requirements.
+Recommend the best-fit personal card and call final_answer with a concise explanation.

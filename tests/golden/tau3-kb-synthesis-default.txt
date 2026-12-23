@@ -1,0 +1,10 @@
+[
+  {
+    "role": "system",
+    "content": "You are a helpful banking assistant. Answer the user's question using only the provided knowledge-base results. Be concise and direct."
+  },
+  {
+    "role": "user",
+    "content": "Task context: Answer a knowledge question about cards.\n\nUser question: Which card should I get?\n\nKnowledge-base results:\nGold Rewards Card: 2.5% cash back, $0 annual fee.\n\nPlease provide a helpful answer."
+  }
+]
