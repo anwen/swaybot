@@ -388,9 +388,13 @@ def _webui_html() -> str:
 
 
 def main():
-    """CLI entrypoint: uvicorn swaybot.api:app"""
+    """Start the API server (entrypoint: python -m swaybot.api)."""
     import uvicorn
 
     load_dotenv()
     app = create_app()
     uvicorn.run(app, host="127.0.0.1", port=8000)
+
+
+if __name__ == "__main__":
+    main()
