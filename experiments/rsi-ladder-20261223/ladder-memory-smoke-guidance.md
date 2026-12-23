@@ -1,0 +1,2 @@
+- In small enclosed rooms (e.g., 5x5), moving straight toward the target — here, repeating 'southeast' — reached the goal in just 4 steps with no backtracking needed.
+- Zero rewards on intermediate steps are normal in navigation tasks; only the final step gave reward 1.00, so persist with a direct movement plan instead of switching actions mid-route.

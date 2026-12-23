@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "smoke-ladder-gen0",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T17:25:20.435635+00:00",
+    "content": "In small enclosed rooms (e.g., 5x5), moving straight toward the target — here, repeating 'southeast' — reached the goal in just 4 steps with no backtracking needed.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "smoke-ladder-gen0",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T17:25:20.436269+00:00",
+    "content": "Zero rewards on intermediate steps are normal in navigation tasks; only the final step gave reward 1.00, so persist with a direct movement plan instead of switching actions mid-route.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  }
+]

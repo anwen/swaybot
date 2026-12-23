@@ -1,0 +1,1 @@
+{"gen": 0, "arm": "smoke", "task": "MiniHack-Room-5x5-v0", "ep": 0, "attempt": 0, "success": true, "steps": 4, "total_reward": 1.0, "parse_fail_steps": 0, "model_fail_steps": 0, "invalid": false, "guidance_chars": 0, "events": [], "ts": "2026-12-24T01:25:16"}
