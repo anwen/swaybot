@@ -38,14 +38,15 @@
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
-- 测试：在 py312 环境里跑，基线 **641 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **625 passed**（2026-12-24；删除文本模式后净减 16 个测试）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。
 - **并行工作流**：每个子代理一个 git worktree（`.worktrees/<名字>`，分支 `agent/<名字>`，`.env` 软链接到主工作树）。代理只在自己的分支提交；编排者跑全量测试、把分支变基到 main 后快进合并。`.worktrees/` 已 gitignore。
 - **密钥防线（2026-10-23 泄露事故后建立）**：`swaybot/secrets.py` 在工具结果产生处（shell）和全部 JSON/JSONL 写入口（`storage.py` 的三个写方法、rollout 记录器）按值抹除环境里的密钥值。落盘文本不要绕过 storage 后端直写文件。提交前扫描：`python3 scripts/scan_secrets.py`。hook 已安装（`./scripts/install_hooks.sh`，加 `remove` 卸载）：pre-commit 扫暂存文件，pre-push 扫将要推送的全部 blob。**历史里仍有一个泄露过的旧 blob，所以历史改写之前 pre-push 会拦截一切推送——这是设计使然，不要用 `--no-verify` 绕过。**
 - **台账证据检查**：`python3 scripts/check_ledger.py`（也是测试 `tests/test_ledger_evidence.py`）。BENCHES.md 每行引用的证据路径必须存在，且至少有一个是已入库的；只引用 transcript 目录不算。
-- **核心规模预算**：`python3 scripts/core_budget.py`（也是测试 `tests/test_core_budget.py`，天花板在 `scripts/core_budget.json`）。核心 = `python -m swaybot --brain echo` 实际加载的 37 个模块（5167 SLOC）。两向棘轮：超过天花板失败；余量超过 10% 也失败（删了代码要把天花板降下来，`--update`）。新模块必须显式归类为核心或可选层。说明见 PRINCIPLES.md「核心规模预算」。
+- **核心规模预算**：`python3 scripts/core_budget.py`（也是测试 `tests/test_core_budget.py`，天花板在 `scripts/core_budget.json`）。核心 = `python -m swaybot --brain echo` 实际加载的 37 个模块（5081 SLOC）。两向棘轮：超过天花板失败；余量超过 10% 也失败（删了代码要把天花板降下来，`--update`）。新模块必须显式归类为核心或可选层。说明见 PRINCIPLES.md「核心规模预算」。
+- **文本模式已删除（2026-12-24）**：`SWAYBOT_FORCE_TEXT_MODE`、`system.j2`、散文解析工具调用的回退层都没了——PRINCIPLES.md 的预登记标准（`model.text_mode_fallback` 零触发）经 1094 个证据文件复核成立。端点拒绝工具调用时现在显式报错并标记 `model_failed`，不再静默降级。`supports_tools` 仍是模型的能力标志（脚本化/回放模型在用）；`parsing.py` 里 `PROSE_TOOL_TAG_RE`、`fallback_action` 等因为有非文本模式的调用者而保留。
 - **shell 是 zsh**：未加引号的 `$VAR` **不分词**。给 runner 传任务列表用 `--tasks-file`（或 zsh 的 `${=VAR}`），否则 20 个题号会被当成一个参数（2026-12-24 踩过，runner 在开跑前就退出，未消耗调用）。
 - **无效局约定**：模型调用彻底失败时 `LLMBrain.think` 会把 `metadata["model_failed"]` 置为 True（`metadata["error"]` 在重试成功后不清除，不能作判据）。runner 遇到它应把该局记为 invalid：不计入分母，同 seed 重跑最多 2 次。tau3 的 `run_dev.py` / `run_full.py` 已实现（结果行里的 `model_failures` / `invalid`）。
 - **实验布局要可重放**：MiniHack 用 `make_env(task, seed=k)`——`env.reset(seed=)` 不控制 NetHack 引擎的随机数。tau3 的逐题结果文件必须入库。
