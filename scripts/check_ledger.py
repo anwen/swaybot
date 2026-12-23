@@ -92,6 +92,10 @@ def classify_citation(
         on_disk = _files_on_disk(root) if on_disk is None else on_disk
         hits = [p for p in on_disk if fnmatch.fnmatch(p.name, core)]
     if not hits:
+        if core.startswith(LEGACY):
+            # Evidence from before results were tracked: it exists only in
+            # the checkout where those runs were made, never in a clone.
+            return "legacy", []
         return "missing", []
     worst = "tracked"
     for path in hits:

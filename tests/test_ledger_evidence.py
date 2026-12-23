@@ -53,6 +53,16 @@ def test_transcripts_alone_do_not_count(tmp_path):
     assert "cites no tracked evidence" in problems[0]
 
 
+def test_legacy_evidence_absent_from_this_checkout_still_counts(tmp_path):
+    # A fresh clone has no tau3_results/ or score/ directory at all.
+    path = tmp_path / "experiments/x/results.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("{}\n", encoding="utf-8")
+    tracked = ["experiments/x/results.jsonl"]
+    text = HEADER + _row("`tau3_results/old.json`") + _row("`score/data_x.csv`")
+    assert check_ledger.check_ledger(text, tmp_path, tracked) == []
+
+
 def test_missing_and_untracked_citations_are_flagged(tmp_path):
     tracked, _ = _repo(tmp_path)
     problems = check_ledger.check_ledger(
