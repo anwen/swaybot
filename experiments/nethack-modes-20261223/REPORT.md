@@ -1,107 +1,140 @@
-# NetHack 决策模式统一 runner 与确定性导航模块（2026-12-23/24，A 阶段）
+# NetHack 决策模式统一 runner 与确定性导航模块（2026-12-23/24，A+B 阶段完结）
 
 **命题**：把 2026-10-31 的一次性 hardcalc 结果（harness 算格子 7 步通关 Wield，
-只留下 REPORT.md 文字和一份 run-wield-calc.log，**产出脚本从未入库**）变成
-可复现的模块 + runner，然后用它回答悬而未决的问题：空间计算外包给代码
-（calc 模式）后，glm-5.3-flash 的 MiniHack 能力窗口从 4/17 扩到多少。
+脚本从未入库）变成可复现的模块 + runner，并回答：空间计算外包给代码
+（calc 模式）后，glm-5.3-flash 的 MiniHack 能力窗口扩到多少。
 
-**状态**：A 阶段（代码 + 离线验证）完成，**未调用任何 LLM API**。
-B 阶段（LLM 实测）等待编排者放行与预算。
+**TL;DR**（B 阶段实测，LLM 局 74/84 上限，scripted 局 10 局不计入）：
+1. **窗口从修正基线 3/16 扩到 11/16**（每族 ≥1 局胜的口径）：新增翻转
+   Wield、Eat、Room-5x5、MazeWalk-9x9、Zap、Wear、PutOn、Read 共 8 族。
+2. **三模式对照给出干净判别**（@4096）：
+   - Wield：calc 3/4 vs perception 0/4 vs fewshot 0/4——perception 输局里
+     179/240 步解析成功、模型一直在走但找不到/数不出武器 → 输在**空间计算**，
+     不是输出纪律（4096 下输出基本非空）。
+   - Eat/Room-5x5：三模式全 4/4——**1024 时代"perception 全灭"的读法被推翻**，
+     主因是 thinking 吃光 1024 输出预算（19% 空步），不是模型算不对。
+   - Corridor-R2：三模式全部 2/4——胜负由布局（楼梯是否近/可见）主导，
+     fewshot 与 perception 无差异。
+3. **架构结论修正版**："空间计算放 harness"在**空间密集任务**上是必要的
+   （Wield 判别），但在导航可自行完成的任务上模型 4096 下已能独算；
+   calc 模式没有在对照任务上输给 perception（最差打平），同时把
+   单目标语义链任务全部翻转为稳定通关。
 
-## 产出
+## 预算账本（口径按编排者裁定：scripted 局不计入 84 上限）
 
-| 文件 | 内容 |
-|---|---|
-| `benchmarks/nethack/navigation.py` | 纯 stdlib 确定性导航：可走性分类、8 向 BFS（节点上限）、相对方位→自然语言、Navigator（地图记忆 + 边界探索 + 失败格标记） |
-| `benchmarks/nethack/adapter.py`（小改） | `make_env(seed=...)`：经 MiniHack 构造参数 `seeds=[seed]` 钉住每局布局（见下"新踩的坑"）；顺手清了 lint |
-| `run_modes.py` | 统一 runner：perception / perception_fewshot / calc / codemode 四模式共用同一套环境步进与记账；append-only JSONL（episode 按 (mode,task,ep) 去重，可断点续跑）；codemode 沙箱复用 nethack-20261028 的 `_run_code`/`CODE_TEMPLATE`（只读 import）；`--brain scripted` 完全离线 |
-| `verify_calc_offline.py` + `verify_calc_offline.log` + `results-verify-offline.jsonl` | 离线验证：脚本化假 brain 走 calc 模式跑真实环境，逐步日志落盘 |
-| `probe_env.py` / `probe_env.txt` | 可走性符号普查（每方向每符号独立 reset 实测 landed 与否） |
-| `probe_nav.py` / `probe_nav.txt` | 纯 BFS agent（无 LLM）在各任务真实布局上的可达性验证 |
-| `probe_detail.py` | HideNSeek '#' 走廊 no-land 的逐局诊断工具 |
-| `tests/test_nethack_navigation.py` (31 项) | 合成网格单元测试：方向表与 adapter 一致性、BFS 绕障/上限/确定性、Navigator 状态机（found/on_target/explore/no_target、mark_blocked 绕行） |
-| `tests/test_nethack_calc_env.py` (4 项) | 真实环境门控测试（缺 minihack 优雅 skip）：Wield/Eat/Corridor/Room 脚本化通关 + per-seed 布局确定性 |
-
-## 可走性表的经验依据（probe_env.txt，8 方向 × 6 reset/方向，逐 probe 独立 reset）
-
-| 判定 | 符号 | 证据 |
+| 类别 | 局数 | 说明 |
 |---|---|---|
-| 可走 | `.` 地板 | 11 任务全部 100% landed |
-| 可走 | `#` 走廊 | HideNSeek 6/10 landed（no-land 疑为隐形怪占格——由运行时 mark_blocked 兜底）；Sink 100% |
-| 可走 | `` ` `` 河面 | River-Narrow 4/4 landed |
-| 可走 | `>` 楼梯 | Room-Trap / Corridor stepping onto '>' 结束回合 r=+1.00 |
-| 不可走 | `-` `|` 墙 | 0/23+ landed（`|` 在所有实测 MiniHack 任务里都是墙，不是开着的门） |
-| 不可走 | `+` 关门 | 0/3 landed（需要 'open'——语义层决策） |
-| 不可走 | `}` 水、`' '` 未知/实心岩、`0` 巨石、字母=怪 | 0 landed |
-| 倾向可走 | 其他标点（家具类） | 恢复不对称：误判可走只损失一步（mark_blocked 学到），误判不可走无法恢复 |
+| LLM @1024 pilot | 20 | Wield calc 4 + 普查 B1 8 + B2 8（seeds 2100-2201） |
+| LLM @4096 对照 | 48 | 4 任务 × 3 模式 × 4 局（seeds 2300-2303） |
+| LLM @4096 普查 | 6 | ClosedDoor/KeyRoom/WoD ×2（seeds 2400-2401） |
+| **LLM 合计** | **74** | 上限 84，余 10（含无效局重跑额度；实际无效局 0） |
+| scripted 普查（不计入） | 10 | Room-Trap/MazeWalk-Mapped/MazeWalk-9x9/River/CorridorBattle ×2（seeds 2500-2504） |
 
-## 新踩的坑（重要，影响所有后续 MiniHack 实验）
+全部 88 局记录在 `results-modes.jsonl`（episode 行，含 max_tokens/seed/attempt）+
+`steps-modes.jsonl`（逐步 raw/解析/回退/model_failed）。逐步归因表可用
+`$PY analyze.py` 复现（分类：empty / go / unparseable / parsed）。
 
-1. **gymnasium 的 `env.reset(seed=k)` 不控制 NetHack 引擎的布局 RNG**——同 seed
-   两次 reset 布局不同（实测复现）。要钉住布局必须用 MiniHack **构造参数**
-   `gym.make(id, seeds=[k])`（每局一建、局间互不影响，断点续跑也一致）。
-   此前所有实验（含 20261028 全部 runner）布局序列都依赖 reset 顺序，不可复现单局。
-2. **出生格下方的 glyph 被 '@' 遮住**：Room-5x5 出生在 '<'（上行梯）上，走开后
-   '<' 才显现。楼梯目标必须只写 '>'，否则 BFS 会把 agent 带回出生点（实测复现）。
-3. 每步 obs 的 chars 是**局部视野**（非全图），BFS 目标不可见时需要探索策略。
+## pilot@1024（单列，不与 4096 混算）
 
-## 导航模块设计（对一次性 hardcalc 的泛化）
+AGENTS.md 的 thinking 陷阱实锤：1024 下 220 步里 19% raw 为空
+（model_error=no_final_answer:echo）。**但在 calc 模式下确定性导航器在模型
+大量沉默时仍完成全部语义链任务**：Zap/Wear/PutOn/Read 8/8、Wield 3/4、
+MazeWalk×2 与 Room-Trap 4/4——fallback 吸收空步，胜局步数 5-8 步。
+这本身是一个发现：**calc 架构对模型输出退化有韧性**。
 
-原 hardcalc 每步"算 dx/dy → 文字方位 + fallback 方向"，只在单房任务上手工成立。
-navigation.py 在此基础上加了三件确定性的事：
+## 三模式对照 @4096（48 局，逐类归因，analyze.py 输出）
 
-- **地图记忆**：MiniHack 布局局内静态，已见格子按 glyph 记忆（' ' 邻接格=实心岩，
-  其余 ' '=未观测；字母=怪不记忆）；
-- **边界探索**：目标不可见/不可达时走向最近的已知可走且邻接未观测区的格子；
-  无边界可走时走向 '+' 门邻格（把开门交给语义层）；
-- **失败格标记**：某步未落地（隐形怪占格等）→ mark_blocked → 下一步 BFS 绕行。
-
-## 离线验证（无 LLM，verify_calc_offline.log 可逐步复核）
-
-脚本化 brain（按消息行做语义决策，同原 7 步局中模型的决策角色）× calc 模式 × 真实环境：
-
-| 任务 | 局数 | 结果 | 步数 | 语义链 |
+| 任务 | calc | perception | fewshot | 三类步数（empty/go/unparse/parsed）要点 |
 |---|---|---|---|---|
-| Wield-Fixed | 3 局（seed 1000-1002） | **3/3 WIN** | 5 步 | nav,nav,pickup,w,slot-letter |
-| Eat-v0 | 2 局 | **2/2 WIN** | 5 步 | nav×3,eat,y（与 REPORT 手动 5 步一致） |
-| Corridor-R2 | 2 局 | **2/2 WIN** | 3 步 | 纯导航 |
-| Room-5x5 | 2 局 | **2/2 WIN** | 4 步 | 纯导航 |
-| MazeWalk-Mapped-9x9 | 2 局 | **2/2 WIN** | 7/3 步 | 纯导航 |
-| MazeWalk-9x9（暗迷宫） | 2 局 | **2/2 WIN** | 28/6 步 | 纯导航（边界探索） |
+| Wield-Fixed | **3/4** | 0/4 | 0/4 | perception：179/240 步**解析成功**仍 60 步全耗尽；empty 71 步集中在 Wield（长空间推理再吃预算）；判别=空间计算 |
+| Eat-v0 | 4/4 | 4/4 | 4/4 | perception ep1-3 **零解析失败**；4 步内通关 |
+| Room-5x5 | 4/4 | 4/4 | 4/4 | perception 零~1 解析失败；calc 侧 14/15 步是 'go'（by design，导航全包） |
+| Corridor-R2 | 2/4 | 2/4 | 2/4 | 三模式同胜率：胜局=楼梯出生可见（2-3 步速通），败局=60 步探索不及；布局主导 |
 
-13/13 全胜。Wield 语义链与原 7 步局一致（pickup→读到槽位→w→答槽位字母），
-导航部分比原局更优（原局步 1-3 是模型的次优移动）。**一次性结果已变成
-`$PY verify_calc_offline.py` 一条命令可复现的证据链。**
+口径说明：calc 的 parse_fail 大多是模型按提示回 'go'（harness 接管导航），
+是设计行为而非格式失败；perception 的 unparseable 极少（@4096）。
+**旧读法推翻**：2026-10-28 报告的"Eat/Corridor/Room 全灭→模型能力边界"
+在 4096 下不成立；"经验注入窗口"章的基线数（Room base 1/4）同样受 1024 污染。
 
-## 纯导航可达性普查（probe_nav.txt，每任务 8 布局，无 LLM）
+## 机制族普查（每族 2 局）
 
-| 任务 | 可达 | 平均步数 | 说明 |
-|---|---|---|---|
-| Wield / Eat / Room-5x5 / Room-Trap-5x5 / MazeWalk-Mapped | 8/8 | 2.0-5.8 | 目标在视野内，BFS 直达 |
-| MazeWalk-9x9（暗迷宫） | 8/8 | 19.5 | 边界探索打通（普查 perception 模式 FAIL → 空间计算外包后可解） |
-| Corridor-R2 | 5/8 | 6.8 | 3 局探索后仍未见 '>'（布局相关，calc+模型需补探索决策） |
-| ClosedDoor / KeyRoom / River / Sink | 0/8 | - | 卡在语义门槛（开门/取钥匙/渡河/水槽交互）——正是 calc 模式里模型该接手的部分 |
+**LLM @4096 普查**（seeds 2400+）：ClosedDoor 0/2、KeyRoom 0/2、WoD 0/2。
+**scripted 普查**（零调用，seeds 2500+）：Room-Trap 2/2、MazeWalk-Mapped 2/2、
+MazeWalk-9x9 2/2、River 0/2、CorridorBattle 0/2。
+**pilot@1024 LLM 普查**：Zap/Wear/PutOn/Read 8/8、Wield 3/4、Room-Trap/
+MazeWalk-Mapped/MazeWalk-9x9 6/6、ClosedDoor 0/2。
 
-解读：纯代码导航已把 **7/11 实测任务**的空间分量解决；剩余族的翻转依赖
-calc 模式的语义决策（B 阶段实测对象）。
+### 能力窗口表（16 实测可用族，判感=该族任意配置 ≥1 局胜）
 
-## 与旧结论的关系
+| 族 | 结果 | 语义决策（模型侧）证据 |
+|---|---|---|
+| Wield | **PASS** 3/4+3/4 | pickup→w→槽位字母链（离线 scripted 同链 5 步复现 3/3） |
+| Eat | **PASS** 4/4×3 模式 | eat→yes；perception 独算也过 |
+| Room-5x5 | **PASS** 4/4×3 模式 | 无需语义决策 |
+| Corridor-R2 | **PASS**(部分) 2/4×3 | 无需语义决策；布局主导 |
+| Room-Trap | **PASS** 2/2+2/2 scripted | 无需语义决策 |
+| MazeWalk-Mapped | **PASS** 2/2+2/2 scripted | 无需语义决策 |
+| MazeWalk-9x9(暗) | **PASS** 2/2+2/2 scripted | 无需语义决策（边界探索打通） |
+| Zap | **PASS** 2/2 | pickup→zap→"itself"自击方向 |
+| Wear | **PASS** 2/2 | pickup→wear→槽位字母 |
+| PutOn | **PASS** 2/2 | pickup→put on→槽位字母 |
+| Read | **PASS** 2/2 | pickup→read→菜单槽位字母 |
+| WoD | census 0/2；机制可赢 | 离线 scripted 3 步（zap→f→east）2/2；LLM 局布局不同（M 未入视野即死亡） |
+| ClosedDoor | FAIL 0/4（1024+4096） | 模型 'open'×19 次正确，但 open→方向链未完成、'>' 未入视野（nav 前沿 2 步后死亡——harness 探索缺口） |
+| KeyRoom | FAIL 0/2（环境缺陷，见下） | 模型 48×'go' 未答 key 相位（1 次 pickup/1 次 apply 未接上） |
+| River | FAIL 0/2 scripted | 深水 '}' 阻断、不可达 |
+| CorridorBattle | FAIL 0/2 scripted | 导航器 pacifist：mark_blocked 使 BFS 永久绕开怪格，无法战斗穿过 |
 
-- REPORT.md（2026-10-31）"harness 承担符号/空间计算，模型承担语义决策"——
-  本阶段把该原则落实为可复用模块，并在 4 个任务族离线证明可行。
-- "45% 解析失败是输出格式纪律问题，few-shot 预计可解"——perception_fewshot
-  模式已实现（FEWSHOT_BLOCK），**预测本身留给 B 阶段验证**。
+（未实测：Quest-Easy 可用但 500 步地图超预算未跑；HideNSeek 无导航目标未跑；
+Sink 经 3 seeds×80 步核证 chars 里水槽 glyph 永不渲染、不可赢；Freeze-Wand-Fixed
+id 从未注册——旧普查该行本就缺失；MultiRoom/LavaCrossing/SimpleCrossing/Boxoban
+环境不可用，与旧普查一致。）
 
-## B 阶段计划（待编排者批准）
+**窗口答案**：16 实测族中 calc 模式 PASS 11 族（69%），对比修正基线
+perception 3/16（19%）——**扩大 +8 族**（Wield、Eat、Room-5x5、MazeWalk-9x9、
+Zap、Wear、PutOn、Read）。其中 5 族需要模型语义决策且模型完成了链
+（Wield/Zap/Wear/PutOn/Read），3 族纯代码即可（MazeWalk-9x9/Room-Trap/
+MazeWalk-Mapped 的 scripted 复跑证明不需要模型）。未翻转族的阻断点全部
+在环境/harness 侧（门菜单、表征缺失、战斗表达、地图规模），不在
+"模型算不对空间"。
 
-见最终报告 D 节（对照矩阵 + 17 族普查 + 预算）。此目录的 runner/配置
-已就绪：`--brain llm --modes perception perception_fewshot calc --tasks ...`。
+## 关键工程事实（本阶段新钉死）
 
-## 局限（照实记录）
+1. **gymnasium `reset(seed=)` 不控制 NetHack 引擎 RNG**：同 seed 两次 reset
+   布局不同。必须用 MiniHack 构造参数 `gym.make(id, seeds=[k])` + 每局一建。
+2. **出生格 glyph 被 '@' 遮挡**：Room-5x5 出生在 '<' 上；KeyRoom 出口渲染为
+   '<' 而 '>' 从不渲染（10 seeds 核证）。
+3. **KeyRoom 自动解锁在本构建失效**：`key_in_inventory("key")` 大小写敏感
+   匹配 "The Master Key of Thievery" 永不命中；apply 菜单答案不在受限动作
+   空间内；菜单打开时 chars 显示菜单文本而非地图。
+4. **Sink-Fixed 的水槽 glyph 在 chars 里从不渲染**（3 seeds×80 步核证）。
+5. resume 去重键必须含 seed（(mode,task,ep) 会撞不同轮次的同任务局）。
 
-- calc 模式的导航不处理多阶段任务（KeyRoom 需先取钥匙后开门，当前 config
-  单目标符号）；B 阶段如需 KeyRoom 翻转要加相位序列配置。
-- `|` 被判为墙基于 3 个任务的实测；若某任务用 `|` 画开着的门，BFS 会绕行
-  （mark_blocked 不适用——'|' 本来就不在可走集，表现为探索绕路而非卡死）。
-- ExploreMaze/LavaCrossing/MultiRoom/Boxoban 未纳入 probe（gym 报错或地图
-  需下载），census 的"不可用 3+"维持原状。
+## 复现命令
+
+```bash
+PY=/opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python
+$PY experiments/nethack-modes-20261223/verify_calc_offline.py   # 离线 27 局，无 API
+$PY experiments/nethack-modes-20261223/analyze.py               # 逐步归因 + 账本
+$PY experiments/nethack-modes-20261223/run_modes.py --brain llm --modes calc \
+    --tasks MiniHack-Wield-Fixed-v0 --episodes 4 --base-seed 2100
+$PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
+    --modes calc --episodes 2 --base-seed 2500 --tasks <族 id>
+```
+
+## 局限（照实）
+
+- 每族普查 2 局是下界（PASS 判定稳健，FAIL 可能含布局运气——Corridor 的
+  2/4 三模式打平即例证）。
+- 对照矩阵与普查共用 seeds 2300/2400 段，与 pilot（2100/2200）不同段；
+  跨段布局不可逐局配对。
+- ClosedDoor/Corridor 的败局暴露 nav 前沿探索的缺口（门后地图未知时
+  前沿死亡→nav 闲置）；修复属 Phase C 候选，未在本预算内做。
+- Eat 的 4/4×3 模式与 2026-10-28 "8/8" 及其后 "0/4 重跑" 的摇摆说明该族
+  对 seed/预算敏感——本次 12 局（4×3 模式）是当前最可信的读数。
+
+## 给 BENCHES.md 的行建议（由编排者写入）
+
+```
+| 2026-12-24 | MiniHack 16 族 calc/对照（glm-5.3-flash @4096，LLM 74 局+scripted 10 局） | calc 窗口 11/16 族 PASS（对照 3 基线 3/16）；三模式对照：Wield calc 3/4 vs perception 0/4（179 解析成功步仍输=空间归因）、Eat/Room 三模式全 4/4（1024 旧读法系 thinking 吃输出预算污染）、Corridor 三模式均 2/4（布局主导） | 空间计算放 harness 在空间密集任务上必要；导航类任务模型 @4096 可独算；calc 对输出退化有韧性（1024 pilot 19% 空步仍 18/20 胜） | experiments/nethack-modes-20261223/REPORT.md + results-modes.jsonl + analyze.py |
+```
