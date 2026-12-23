@@ -1,0 +1,1 @@
+Blocked: argument {key} has value "{value}", which has never appeared in any tool result or user message in this conversation, so using it would reference a non-existent record. Known {key} values seen so far: {candidates}. If none of those is the right one, ask the user or look the record up with the appropriate read tool before retrying.

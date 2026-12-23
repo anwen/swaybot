@@ -1,0 +1,1 @@
+Blocked: "get_disputes_9999" is not a known discoverable tool: this name has not appeared in any retrieved knowledge-base document or message, so unlocking, calling, or giving it would only fail. Known tool names from retrieved documents: file_cash_back_dispute_2934, get_referral_link. Retrieve the relevant procedure document first and use the exact tool name it names.

@@ -1,0 +1,1 @@
+Blocked: "{value}" is not a known discoverable tool: this name has not appeared in any retrieved knowledge-base document or message, so unlocking, calling, or giving it would only fail. Known tool names from retrieved documents: {candidates}. Retrieve the relevant procedure document first and use the exact tool name it names.
