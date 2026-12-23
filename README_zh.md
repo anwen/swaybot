@@ -127,7 +127,7 @@ python -m swaybot.api
 
 分数以 `BENCHES.md` 为唯一事实源——每行带归因，负结果照实记录。近期正式成绩，均为 `glm-5.3-flash`：
 
-- tau3-bench `banking_knowledge`，97/97 题单次实测：**0.165**（16 过）；airline **0.800**、retail **0.450–0.550**（各 n=20 抽样）。单次评测噪声带 ±2-3 题（用户模拟器路径分岔）。这些跑批的 agent 与用户模拟器两侧都是 glm-5.3-flash，而官方 tau3 表的用户模拟器是 GPT-5.2(low)，两边**不可直接比较**，这些数字不与官方 pass^1 表对照。
+- tau3-bench `banking_knowledge`，97/97 题单次实测：**0.165**（16 过）；airline **0.800**、retail **0.450–0.550**（各 n=20 抽样；retail 这个区间主要反映 NL 评审故障而非 agent 行为，见 `BENCHES.md` 的更正）。单次评测噪声带 ±2-3 题（用户模拟器路径分岔）。这些跑批的 agent 与用户模拟器两侧都是 glm-5.3-flash，而官方 tau3 表的用户模拟器是 GPT-5.2(low)，两边**不可直接比较**，这些数字不与官方 pass^1 表对照。
 - banking 81 个失败题的逐题普查（`experiments/tau3-improve-20261024/CENSUS.md`）给出的主导失败机制是：所需工具调用从未建立（81 题中 58 题涉及，其中 33 题没有任何参数错误），且集中在长任务（golden 动作数增多时通过率从 53% 跌到 4%）。
 - NetHack/MiniHack：经验注入只在接近模型能力边缘的任务上有效（Room 1/4 → 4/4）。Wield 三模式消融（感知 / harness 算格子 / 模型自写代码）指向同一方向——只有 harness 算格子的模式通关——但这三种模式都没有已入库的脚本，`BENCHES.md` 已把该结果标注为不可复现。可复现的后续工作是 `benchmarks/nethack/navigation.py`，runner 与结果在 `experiments/nethack-modes-20261223/`。
 
