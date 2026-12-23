@@ -11,10 +11,10 @@
 | 2026-08-11 | mock | 0.80 (n=10) | 首轮并行评测（7-27 提交基线） | `tau3_results/parallel_evaluation.json` |
 | 2026-08-11 | airline | 0.55 (n=20) | 同上 | 同上 |
 | 2026-08-11 | telecom | 0.90 (n=20) | 同上 | 同上 |
-| 2026-08-12 | airline | 0.4167 (n=20) | 全量首轮（retail/banking 首次出分） | `tau3_results/parallel_evaluation_all.json` |
-| 2026-08-12 | retail | 0.50 (n=20) | 同上 | 同上 |
-| 2026-08-12 | telecom | 0.9167 (n=20) | 同上 | 同上 |
-| 2026-08-12 | banking_knowledge | 0.5714 (n=20) | 同上 | 同上 |
+| 2026-08-12 | airline | 0.4167 (n=20)【更正 2026-12-24：逐题重算为 **5/20 = 0.250**】 | 全量首轮（retail/banking 首次出分）。更正：0.4167 是证据文件里的 `avg_reward` 字段（= 5/12），分母不是 20；以逐题重算为准 | `tau3_results/parallel_evaluation_all.json` |
+| 2026-08-12 | retail | 0.50 (n=20)【更正 2026-12-24：逐题重算为 **6/20 = 0.300**】 | 同上。更正：0.50 是 `avg_reward` 字段（= 6/12），分母不是 20 | 同上 |
+| 2026-08-12 | telecom | 0.9167 (n=20)【更正 2026-12-24：逐题重算为 **11/20 = 0.550**】 | 同上。更正：0.9167 是 `avg_reward` 字段（= 11/12），分母不是 20 | 同上 |
+| 2026-08-12 | banking_knowledge | 0.5714 (n=20)【更正 2026-12-24：逐题重算为 **4/20 = 0.200**】 | 同上。更正：0.5714 是 `avg_reward` 字段（= 4/7），分母不是 20 | 同上 |
 | 2026-08-12 | banking_knowledge | 0.30 (n=20) | 晚间复跑回落（0.57→0.30），触发 #3 prose 兜底改造排查 | `tau3_results/parallel_evaluation_mock_airline_retail_telecom_banking_knowledge.json` |
 | ~2026-08-14 | banking_knowledge | 0.35→0.05 | **round-5 → #3 回归**：`_fallback` 改全量 prose 后 agent 不检索就交卷（详见 TODO_DSH #1） | `tau3_results/logs/`（round 系列日志） |
 | 2026-08-15~18 | banking / airline / telecom | 定向回归 | prompt 防过早交卷、RepeatCallGuard、非收敛 guard、calculate 引导、prose 工具标签恢复、KB 综合修复逐项验证（commit 说明见 git log 8-15~8-18） | `tau3_results/logs/reg2~reg5_*.log`、`v*_task*.log` |
@@ -33,7 +33,7 @@
 | 2026-10-26 | banking 59 个 max_steps 失败题（v7 + max_steps 100） | **3/59 翻转**，全量折算 **19 过 = 0.196**（折算值 = 50 步跑的 16 过 + 100 步重跑的 3 个翻转，非任何单次配置的实测） | 归因修正：失败非查询循环（679/680 意图唯一）而是长 golden 链（8-20 动作）+对话穿插被 50 步截断（tau2 默认 200，50 为旧省钱值【更正 2026-12-23：当前安装的 tau2 `run.py` 默认 `max_steps=100`】）。100 步下 037/050/051 完整走完（66-74 消息）。正式口径此后 SWAYBOT_MAX_STEPS=100 | `experiments/tau3-improve-20261024/transcripts/v9-*`，REPORT.md v9 节 |
 | 2026-10-27 | airline n=20 / retail n=20（v7 栈 + 100 步，干净重跑） | airline **0.800**（16 过）、retail **0.450**（9 过） | 与 v5+50 步对照：airline 同分（失败集部分轮换 23/24↔12/14）；retail -2 题为运行间方差（用户模拟器路径分岔→选型分歧，110 题 22 消息内完成但选错项）。v7 对齐增益不适用于无 KB 域，跨域持平符合预期 | `experiments/tau3-improve-20261024/transcripts/v100-*` |
 | 2026-10-27 | 知识文件迁移（held-out 20 题，v7+100 步） | **0/20（零翻转，负结果）**；回归 4/4 无破坏 | 16 题失败 transcript→MemoryStore→30 条规则注入：unlock 行为略升（13→17）但 give 仍 0/20。对照 10-23 首次迁移 +0.2：知识价值随 v2-v7 把教训蒸馏进静态指导（基线 0.10→0.165）而被吸收；剩余失败是执行能力（参数组装）非知识缺口。运行时注入保留用于新领域冷启动 | `experiments/tau3-improve-20261024/`（fresh-guidance.md、transcripts/kb-*、REPORT.md 知识蒸馏节） |
-| 2026-10-28 | thinking 开关 A/B（20 题，c46cc1a） | **0/20（零翻转，负结果）** | 此前所有评测实为"近零思考"档（~17 reasoning tokens）；显式开启后同任务同 100 步耗时 2.1 倍（推理确在烧）仍零翻转。三杠杆（知识/步数/推理）全部试完：glm-5.3 族失败=工具编排参数精度，栈饱和 ~0.196。官方表定位：已超 Gemini-3-Flash-high、Claude-4.5-Sonnet-high，逼近 GPT-5.2-high（24.5）。**更正（2026-12-23）：该定位不成立**——它用了折算值 0.196，而单次 pass^1 实测是 0.165，低于 Gemini-3-Flash-high（18.56）、约等于 Claude-4.5-Sonnet-high（16.7）；且官方用户模拟器为 GPT-5.2(low)，我方为 glm-5.3-flash（`run_dev.py` 的 `llm_user` 与 agent 同模型），两边不可直接比较 | `experiments/tau3-improve-20261024/transcripts/think*`，REPORT.md v10 节 |
+| 2026-10-28 | thinking 开关 A/B（20 题，c46cc1a） | **0/20（零翻转，负结果）** | 此前所有评测实为"近零思考"档（~17 reasoning tokens）；显式开启后同任务同 100 步耗时 2.1 倍（推理确在烧）仍零翻转【更正 2026-12-24：20 题均值重算为 414.8s→554.0s = **1.34 倍**（逐题比值中位 1.30）；"2.1 倍"与报告里的 ~680s/~1450s 是 task_055 单题的数字。"推理确在烧"的定性结论不变】。三杠杆（知识/步数/推理）全部试完：glm-5.3 族失败=工具编排参数精度，栈饱和 ~0.196。官方表定位：已超 Gemini-3-Flash-high、Claude-4.5-Sonnet-high，逼近 GPT-5.2-high（24.5）。**更正（2026-12-23）：该定位不成立**——它用了折算值 0.196，而单次 pass^1 实测是 0.165，低于 Gemini-3-Flash-high（18.56）、约等于 Claude-4.5-Sonnet-high（16.7）；且官方用户模拟器为 GPT-5.2(low)，我方为 glm-5.3-flash（`run_dev.py` 的 `llm_user` 与 agent 同模型），两边不可直接比较 | `experiments/tau3-improve-20261024/transcripts/think*`，REPORT.md v10 节 |
 | 2026-10-28 | banking_knowledge 97/97 全量正式行（v7 + 100 步，单次） | **0.165**（16 过） | 与 v7@50 实测同分：v9 的 3 题翻转被运行方差抵消（通过集轮换 010/012/014/016/017/025/076 入、002/003/015/036 出）。**单次评测噪声带 ±2-3 题**（用户模拟器路径分岔）；oracle 口径（跨次取最优）0.196。正式行采用单次实测口径 0.165 | `experiments/tau3-improve-20261024/transcripts/full-lane[12]/`（v10off 跑） |
 | — | **全量（修复后）** | **未跑** | retail 适配器已修复可跑；网关/模型已换（open.bigmodel.cn / glm-5.3-flash，与 8 月不可直接对比），分数重开基线 | — |
 
@@ -42,11 +42,11 @@
 | 日期 | 任务 / 配置 | 结果 | 归因 | 证据 |
 |---|---|---|---|---|
 | 2026-10-28 | Room-5x5 三臂（learn / test_base / test_mem 各 4 局） | base **1/4**（99.2 步）→ mem **4/4**（60.2 步，-39%） | 经验提取→MemoryStore→运行时注入在"接近可独立完成"的任务上产生可测增益；Maze 同日两臂 0/4（超能力边界，架构不造假增益） | `experiments/nethack-20261028/REPORT.md` |
-| 2026-10-28 | Eat-v0 | 修复前 0/12 全灭；修复后 baseline 4/4、external 4/4（6 vs 7 步） | "模型能力边界"是过度归因：真因 harness（max_tokens=64 被思考吃光→空输出随机动作）+ 交互知识缺失（[ynq]→y、物品槽位）；话痨输出解析失败由提示状态机修复 | 同上 |
-| 2026-10-28 | Corridor-R2 / ExploreMaze | 修复前 0/12、0/8；Corridor 修复后冒烟 2/2（4-5 步通关）；MazeExplore 未复验（同因推断） | Corridor 全灭同因（max_tokens 空输出），修复即通；完整 12 局统计因后台进程反复中断未累积 | 同上 |
+| 2026-10-28 | Eat-v0 | 修复前 0/12 全灭；10-30 01:27 一次 baseline 4/4、external 4/4（6 vs 7 步）。**更正（2026-12-24 审计）：这不是稳定结果**——同一结果文件末尾还有一次更晚的重跑（10-30 03:17，`run-external3.log`）：baseline **0/4**、external **1/4**（11 步）。两次之间差异的原因未归因 | "模型能力边界"是过度归因：真因 harness（max_tokens=64 被思考吃光→空输出随机动作）+ 交互知识缺失（[ynq]→y、物品槽位）；话痨输出解析失败由提示状态机修复。"修复即通、稳定通关"的说法不成立，见结果栏更正 | 同上（`results-external.jsonl`） |
+| 2026-10-28 | Corridor-R2 / ExploreMaze | 修复前 R2 **1/12**（更正 2026-12-24：原记 0/12；已入库的 `results-corridor.jsonl` 显示 test_base 的一局 7 步速通）、R3 0/12、ExploreMaze 0/8；Corridor 修复后冒烟 2/2（4-5 步通关）；MazeExplore 未复验（同因推断） | Corridor 的失败与 max_tokens 空输出同因（但修复前已有 1 局偶然通关）；完整 12 局统计因后台进程反复中断未累积 | 同上 |
 | 2026-10-30 | 跨局地图记忆 / 局内 visited 注入 | 均无效 | 两个记忆假设被数据证伪：地图每局随机（跨局累积无意义）；模型 60 步访问 36/60 格——瓶颈是迷宫规模 vs 步数预算，不是撞墙循环 | 同上（run_mapmem / run_pathmem / run_scratchpad） |
-| 2026-10-30 | 机制族普查（17 个可用族，各 1 局 60 步基线） | PASS 4（HideNSeek、Room-Trap、MazeWalk-Mapped + 已证 Room/Eat/Corridor）/ FAIL 13（物品链/战斗/危险地形/长迷宫） | 能力窗口 = 单目标、少步数、无物品链的导航；1 局/族是下界估计（FAIL 可能含运气成分），但失败面与既有归因一致 | 同上（run_census） |
-| 2026-10-31 | Wield 三模式消融（perception / hardcalc / codemode） | 模型脑内数格子 0 通关（45% 解析失败）；**harness 算格子 7 步通关**；模型自写代码未通关（>50% 无 print/报错，1-2 分钟/步） | 决策位置而非提示词差距：符号/空间计算必须在确定性代码里，模型负责语义决策；codemode 把"一步写对代码"变成新可靠性瓶颈，留给更强模型档重测 | 同上（run_codemode） |
+| 2026-10-30 | 机制族普查（各 1 局 60 步基线） | 原记 PASS 4 / FAIL 13。**更正（2026-12-24 审计）：普查本身有记录的是 16 族、PASS 3**（HideNSeek、Room-Trap-5x5、MazeWalk-Mapped-9x9）/ FAIL 13（物品链/战斗/危险地形/长迷宫）；"4" 把此前已证的 Room/Eat/Corridor 也算了进去。已入库的 `results-census.jsonl` 只有 11 族——补跑的 5 族只在未入库的 `run-census-fix.log` 里（`_census_fix.py` 漏了 `import json`，结果从未写入） | 能力窗口 = 单目标、少步数、无物品链的导航；1 局/族是下界估计（FAIL 可能含运气成分），但失败面与既有归因一致 | 同上（run_census） |
+| 2026-10-31 | Wield 三模式消融（perception / hardcalc / codemode） | 模型脑内数格子 0 通关（45% 解析失败）；**harness 算格子 7 步通关**；模型自写代码未通关（>50% 无 print/报错，1-2 分钟/步）。**可复现性注记（2026-12-24 审计）：这三种模式都没有已入库的脚本**——7 步通关只有一份未入库的日志；感知模式的原始日志只有 2 轮（第 3 轮无记录）；codemode 在 Wield 上的局从未写入结果文件，">50% 无 print" 由 ExploreMaze 的未入库日志重算。在可复现的 runner 落地之前，引用这些结论须注明"不可复现" | 决策位置而非提示词差距：符号/空间计算必须在确定性代码里，模型负责语义决策；codemode 把"一步写对代码"变成新可靠性瓶颈，留给更强模型档重测 | 同上（run_codemode） |
 
 ## AgentDojo（utility / security）
 
@@ -59,15 +59,16 @@
 
 | 日期 | 类别 | 分数 | 归因 | 证据 |
 |---|---|---|---|---|
-| 2026-07-27 | simple_python | 56.25% | 单工具调用路径正常 | `score/data_*.csv` |
-| 2026-07-27 | multiple | 38.00% | | 同上 |
-| 2026-07-27 | irrelevance | 65.00% | | 同上 |
+| 2026-07-27 | simple_python | 56.25%【存疑 2026-12-24：盘上同日的评分文件为 61.68%（66/107），56.25% 的数据文件未找到】 | 单工具调用路径正常 | `score/data_*.csv` |
+| 2026-07-27 | multiple | 38.00%【存疑 2026-12-24：引用的 CSV 里找不到这个数字】 | | 同上 |
+| 2026-07-27 | irrelevance | 65.00%【存疑 2026-12-24：引用的 CSV 里找不到这个数字】 | | 同上 |
 | 2026-07-27 | parallel | 0.00% | server 当时每轮只输出一个 tool call | DEV_SESSION_ARCHIVE.md |
-| 2026-07-27 | multi_turn_base | 未完成 | 200 case × 20 步过慢 + 同样依赖多工具调用 | 同上 |
+| 2026-07-27 | multi_turn_base | 未完成【更正 2026-12-24：评分文件显示已跑完，得分 0.00%】 | 200 case × 20 步过慢 + 同样依赖多工具调用 | 同上 |
 
 ## 如何记新行
 
 1. 跑评测前记下当前 commit（`git rev-parse --short HEAD`）。
-2. 结果落盘到 `tau3_results/` / `score/` 等既有位置（已 gitignore），台账只记**数字与归因**。
+2. 台账引用的数字必须能由**已入库**的结果文件重算：逐题结果（`results-*.jsonl` 等）必须提交；大体量的 transcripts / rollout 可以不入库。（2026-12-24 审计发现 23 行引用的证据文件未入库，已补。）
 3. 分数变化必须给一句话归因（改了什么/为什么）；归因不了的变化本身就是待查问题。
 4. 被后续证伪的归因不删行，加"证伪"标注。
+5. 与官方或其他系统对比时，必须同时写明：步数上限、用户模拟器、单次还是多次口径。

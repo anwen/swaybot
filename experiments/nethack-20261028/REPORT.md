@@ -253,3 +253,26 @@ glm-5.3-flash 的"一步写对一段可执行决策代码"的可靠性不足。
 
 这一轮的完整证据链：tau3 三杠杆消融 → NetHack 三模式消融 → 统一架构原则：
 **把不稳定的符号运算外包给代码，把模型的语义理解用起来**。
+
+## 更正（2026-12-24 可复现性审计）
+
+对台账与各报告做了一次逐项重算（以已入库的结果文件为准），以下结论需要更正。
+
+1. **Eat"修复后 8/8 全胜"不是稳定结果。** `results-external.jsonl` 里 10-30 01:27 那次是
+   baseline 4/4、external 4/4；更晚的一次重跑（10-30 03:17，`run-external3.log`）是
+   baseline **0/4**、external **1/4**（11 步）。两次之间差异的原因没有归因。
+   "harness bug 修复后稳定通关"的说法不成立。
+2. **Corridor-R2 修复前是 1/12，不是 0/12**（`results-corridor.jsonl`：test_base 的一局
+   7 步速通）。R3 的 0/12 正确。
+3. **普查是 16 族 3 PASS，不是 4/17。** `results-census.jsonl` 只有 11 族；补跑的 5 族因
+   `_census_fix.py` 漏写 `import json` 全部 NameError，结果只留在 `run-census-fix.log`
+   （KeyRoom FAIL 60、WoD-Easy FAIL 7、Room-Trap PASS 2、Quest-Easy FAIL 43、
+   MazeWalk-Mapped PASS 5；Boxoban 不可用）。第 4 个"PASS"来自此前已证的
+   Room/Eat/Corridor，不属于本次普查。
+4. **三模式对照（perception / hardcalc / codemode）没有可复现的脚本。** 7 步通关只有
+   `run-wield-calc.log`；感知模式"0/3 轮、45% 解析失败"只有 2 轮日志（第 2 轮 27/60 = 45%，
+   第 3 轮没有记录）；codemode 在 Wield 上的局从未写入 `results-codemode.jsonl`（只有
+   ExploreMaze 的 2 行），">50% 无 print"是由 ExploreMaze 的日志重算的。
+   "决策位置决定可行性"目前是有日志支撑的定性结论，不是可重放的实验；补齐可复现的
+   runner 见 `experiments/nethack-modes-20261223/`（进行中）。
+5. 记事本（notes）臂"每步 30-60 秒"没有计时数据。
