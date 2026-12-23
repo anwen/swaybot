@@ -51,6 +51,12 @@
 Claude-4.5-Sonnet-high 16.7 / Gemini-3-Flash-high 18.6 / **我们 16.5** /
 GPT-5.2-high 24.5。harness 在 flash 级模型上挤到了 frontier-high 的邻居位置。
 
+> **限定（2026-12-24）：上表的并列不是同类比较，不要单独引用"邻居位置"这句。**
+> 官方各行的用户模拟器是 GPT-5.2-low，我们的 16.5 是单次跑、agent 与用户
+> 模拟器两侧都是 glm-5.3-flash；两次完整 v7 跑逐题一致率只有 85.6%
+> （CENSUS.md §4），单次噪声带 ±2-3 题。它只说明"同一模型配上对齐的 harness
+> 能到什么量级"，不构成与任一官方行的排名结论。
+
 ## 未竟事项
 
 1. **RSI 增益演示**：自动进化 driver（run_rsi.py）已交付并在 telecom 验证了
