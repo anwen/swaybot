@@ -96,6 +96,9 @@ def classify_citation(
             # Evidence from before results were tracked: it exists only in
             # the checkout where those runs were made, never in a clone.
             return "legacy", []
+        if any(part in "/" + core for part in BULK):
+            # Deliberately untracked because of size; a clone has none.
+            return "bulk", []
         return "missing", []
     worst = "tracked"
     for path in hits:

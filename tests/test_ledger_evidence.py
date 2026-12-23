@@ -54,12 +54,17 @@ def test_transcripts_alone_do_not_count(tmp_path):
 
 
 def test_legacy_evidence_absent_from_this_checkout_still_counts(tmp_path):
-    # A fresh clone has no tau3_results/ or score/ directory at all.
+    # A fresh clone has no tau3_results/, score/ or transcripts/ at all.
     path = tmp_path / "experiments/x/results.jsonl"
     path.parent.mkdir(parents=True)
     path.write_text("{}\n", encoding="utf-8")
     tracked = ["experiments/x/results.jsonl"]
-    text = HEADER + _row("`tau3_results/old.json`") + _row("`score/data_x.csv`")
+    text = (
+        HEADER
+        + _row("`tau3_results/old.json`")
+        + _row("`score/data_x.csv`")
+        + _row("`experiments/x/results.jsonl`、`experiments/x/transcripts/run1/`")
+    )
     assert check_ledger.check_ledger(text, tmp_path, tracked) == []
 
 
