@@ -30,7 +30,7 @@
 
 - **`.env` 只有 `SWAYBOT_API_KEY` / `SWAYBOT_API_BASE` / `SWAYBOT_MODEL` 三个变量；没有 `GLM_API_KEY`**（2026-11-12 用户问过并实测）。需要独立第三方 key 请用户自己创建。
 - 端点：`https://open.bigmodel.cn/api/coding/paas/v4`（**编程套餐端点**；标准端点 `api/paas/v4` 对该 key 会失败）。模型 `glm-5.3-flash`。
-- **thinking 陷阱（实测）**：不显式传参时 reasoning 可能吃光输出预算——128/1024 `max_tokens` 均 content 为空、`finish_reason=length`。要么 `"thinking": {"type": "disabled"}`，要么 max_tokens 给足（4096+）。详见 `docs/API-EXAMPLES.md`。
+- **thinking 陷阱（实测）**：不显式传参时 reasoning 可能吃光输出预算——128/1024 `max_tokens` 均 content 为空、`finish_reason=length`。要么 `"thinking": {"type": "disabled"}`，要么 max_tokens 给足（4096+）。详见 `docs/API-EXAMPLES.md`。**新写的实验 runner 一律显式设置（`LLMBrain(max_tokens=4096)` 或关 thinking），并在结果行里记下 `max_tokens`。** 2026-12-24 两个在跑的实验都因为沿用 1024 而中招：RSI 阶梯试点在 Corridor-R3 上 77/120 步 raw 为空（看起来像"地板"，其实是参数）；NetHack calc 实测前 12 局有 19% 的步 raw 为空、几乎每步靠回退动作。两者都改成两臂统一的 4096 后重跑，1024 的局只作"pilot@1024"记录，不与 4096 的局混算。
 - **NL 评审陷阱（2026-12-24 发现）**：retail 按 `DB × NL_ASSERTION` 计分，NL 部分由 LLM 评审给出，harness 把 tau2 写死的 gpt-4.1 改映射到同一个 glm-5.3-flash。tau2 的评审调用不带 `max_tokens`、不带 thinking 参数，并要求严格 JSON（`expectedOutcome` / `metExpectation` / `reasoning`）。`benchmarks/tau3bench/__init__.py` 里有两处静默兜底：解析异常被 `_safe_eval_nl` 记成 `met=False` + `"judge parse error"`（**虚假失败**）；调用失败或内容为空时返回 `{"results": []}`，而 tau2 对空结果判"全部满足"（**虚假通过**）。两次 retail 跑批里带断言的 10 题分别有 7 题、6 题中招。**评审失败必须记无效，不能记 0，也不能当通过。**
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。
