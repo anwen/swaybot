@@ -24,6 +24,7 @@
 | `experiments/tau3-improve-20261024/CAMPAIGN.md` / `RSI-DEMO-DESIGN.md` | 战役方法论与四代 RSI driver 设计 |
 | `experiments/tau3-improve-20261024/CENSUS.md` / `DOMAIN-CENSUS.md` / `GUARD.md` | banking 81 败逐题普查 / airline·retail 逐题归因（含 NL 评审工件）/ tau3 调用守卫第 1 阶段离线回放 |
 | `experiments/tau3-improve-20261024/DOCGAP.md` | banking 文档缺口归因：检索不是瓶颈，信息丢在检索之后（摘要截断 / 上下文驱逐 / 检索到未用） |
+| `experiments/tau3-improve-20261024/KB-PRESERVE.md` | 针对上一行的 harness 修复：默认关闭的信息保全文开关、离线回放数字、A/B 设计与决策规则 |
 | `experiments/tau3-judge-20261224/REPORT.md` | NL 评审故障的诊断、修复与对两轮 retail 历史轨迹的重评 |
 | `experiments/nethack-20261028/REPORT.md` | NetHack/MiniHack 泛化验证全记录（三臂、普查、三模式消融） |
 | `DEV_SESSION_ARCHIVE.md` | 早期开发会话存档 |
@@ -32,13 +33,13 @@
 
 - **`.env` 只有 `SWAYBOT_API_KEY` / `SWAYBOT_API_BASE` / `SWAYBOT_MODEL` 三个变量；没有 `GLM_API_KEY`**（2026-11-12 用户问过并实测）。需要独立第三方 key 请用户自己创建。
 - 端点：`https://open.bigmodel.cn/api/coding/paas/v4`（**编程套餐端点**；标准端点 `api/paas/v4` 对该 key 会失败）。模型 `glm-5.3-flash`。
-- **thinking 陷阱（实测）**：不显式传参时 reasoning 可能吃光输出预算——128/1024 `max_tokens` 均 content 为空、`finish_reason=length`。要么 `"thinking": {"type": "disabled"}`，要么 max_tokens 给足（4096+）。详见 `docs/API-EXAMPLES.md`。**新写的实验 runner 一律显式设置（`LLMBrain(max_tokens=4096)` 或关 thinking），并在结果行里记下 `max_tokens`。** 2026-12-24 两个在跑的实验都因为沿用 1024 而中招：RSI 阶梯试点在 Corridor-R3 上 77/120 步 raw 为空（看起来像"地板"，其实是参数）；NetHack calc 实测前 12 局有 19% 的步 raw 为空、几乎每步靠回退动作。两者都改成两臂统一的 4096 后重跑，1024 的局只作"pilot@1024"记录，不与 4096 的局混算。
+- **thinking 陷阱（实测）**：不显式传参时 reasoning 可能吃光输出预算——128/1024 `max_tokens` 均 content 为空、`finish_reason=length`。要么 `"thinking": {"type": "disabled"}`，要么 max_tokens 给足（4096+）。详见 `docs/API-EXAMPLES.md`。**新写的实验 runner 一律显式设置（`LLMBrain(max_tokens=4096)` 或关 thinking），并在结果行里记下 `max_tokens`。** 2026-12-24 两个在跑的实验都因为沿用 1024 而中招：RSI 阶梯试点在 Corridor-R3 上 77/120 步 raw 为空（看起来像"地板"，其实是参数）；NetHack calc 实测前 12 局有 19% 的步 raw 为空、几乎每步靠回退动作。两者都改成两臂统一的 4096 后重跑，1024 的局只作"pilot@1024"记录，不与 4096 的局混算。tau3 不受此影响：注册表默认 `max_tokens=16384`（`benchmarks/tau3bench/adapter.py`），tau3 的 A/B 两臂都要保持这个正式栈参数，不要改。
 - **NL 评审陷阱（2026-12-24 发现）**：retail 按 `DB × NL_ASSERTION` 计分，NL 部分由 LLM 评审给出，harness 把 tau2 写死的 gpt-4.1 改映射到同一个 glm-5.3-flash。tau2 的评审调用不带 `max_tokens`、不带 thinking 参数，并要求严格 JSON（`expectedOutcome` / `metExpectation` / `reasoning`）。`benchmarks/tau3bench/__init__.py` 里有两处静默兜底：解析异常被 `_safe_eval_nl` 记成 `met=False` + `"judge parse error"`（**虚假失败**）；调用失败或内容为空时返回 `{"results": []}`，而 tau2 对空结果判"全部满足"（**虚假通过**）。两次 retail 跑批里带断言的 10 题分别有 7 题、6 题中招。**评审失败必须记无效，不能记 0，也不能当通过。**
   **已修复并合并**：根因是旧 `_coerce_judge_json` 去掉围栏、校验成功，却没把去掉围栏的文本写回。现在评审路径在 `benchmarks/tau3bench/judge.py`（调用关 thinking、`max_tokens` ≥ 4096、宽容解析、完整性校验、最多 3 次重试），重试循环与模型改映射在 `gateway.py`；仍失败则登记 `judge_failures`，`run_dev.py` / `run_full.py` 把该局记为 invalid。注意 tau2 是以 `cls.evaluate_nl_assertions(...)` 调用评审器的——给评审器打补丁时别漏了 `cls` 参数（整合时踩过，回归测试见 `tests/test_tau3_nl_judge.py::TestTau2Entrypoint`）。修复后对两轮 retail 历史轨迹的重评：v100 13/20、sample 14/20（BENCHES.md 2026-12-24 重评行；测量更正，不是新跑）。
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
-- 测试：在 py312 环境里跑，基线 **625 passed**（2026-12-24；删除文本模式后净减 16 个测试）。命令：
+- 测试：在 py312 环境里跑，基线 **661 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。
@@ -62,7 +63,7 @@
 - **跨基准结论**：把不稳定的符号/空间计算交给确定性代码，模型负责语义决策。NetHack 上的可复现证据是 `benchmarks/nethack/navigation.py` 与 `experiments/nethack-modes-20261223/`（离线、零 LLM 调用，calc 模式 13 局全胜）。此前那份"7 步通关"的日志没有脚本，以新 runner 的结果为准。
 - **已被审计更正、不要再引用的旧结论**：Eat"修复后 8/8"（之后一次重跑是 0/4、1/4）；Corridor-R2"修复前 0/12"（实为 1/12）；机制族普查"4/17"（实为 16 族 3 PASS）；thinking"耗时 2.1 倍"（实为 1.34 倍）；2026-08-12 四行的分数（逐题重算为 0.25 / 0.30 / 0.55 / 0.20）；Wield"harness 算格子 7 步通关"（只有未入库的日志，不可复现）；"16.5 挤进官方表 frontier-high 邻居位置"（用户模拟器不同，不是同类比较，CAMPAIGN.md 已加限定）。详见 BENCHES.md 的更正标注与各 REPORT 末尾的更正小节。
 - **tau3 调用守卫第 1 阶段**（`experiments/tau3-improve-20261024/GUARD.md`，默认关闭 `SWAYBOT_TAU3_CALL_GUARD`）：离线回放 97 题后上界大幅收窄——`ids` 开关 3 次拦截、0 误伤、够到 3 题；`names` 够到 9 题但所需工具 0 次在已知名单里（文档没检索到，被 A 类缺口压制）；`give` 的 17 次剥离里 14 次剥的是与 golden 一致的正确预填，且 7 道 extra_args 题全是 DB 计分，直接得分上界≈0。普查的"纯参数类 20 题 ≈ +0.21"里多数是"用会话里见过的真实 ID 挑错对象"，守卫按定义够不到。
-- 进行中（2026-12-24）：NetHack calc 模式实测（两臂 `max_tokens=4096` 重跑；LLM 局上限 84，含 1024 试点 20 局，零调用的脚本普查不计入）、RSI 难度阶梯实测（上限 37 局 × ≤60 步，两臂 `max_tokens=4096`）、retail 用修复后的评审重跑（与 v100 相同的 20 题 × ≤100 步，新基线）、tau3 KB 信息保全的离线实现与回放（零调用；产出 `KB-PRESERVE.md`）。这些目录/文件在对应分支合并前可能还不存在于 main。
+- 进行中（2026-12-24）：NetHack calc 模式实测（两臂 `max_tokens=4096` 重跑；LLM 局上限 84，含 1024 试点 20 局，零调用的脚本普查不计入）、RSI 难度阶梯实测（缩减设计：只在带内的 Corridor-R2 上做三代 + 对照，27 局 × ≤60 步，总上限 37 局，两臂 `max_tokens=4096`）、retail 用修复后的评审重跑（与 v100 相同的 20 题 × ≤100 步，重复 3 次；第 1 次 17/20）、tau3 KB 信息保全的真实 A/B（对照 vs `persist`，上限 60 局 × ≤100 步，驱动脚本待合并）。这些目录/文件在对应分支合并前可能还不存在于 main。
 
 ## 授权与当前优先级
 
@@ -70,6 +71,6 @@
 - 当前优先级（按序）：
   1. 记录可信——对比口径已更正，证据文件已入库，`check_ledger.py` 与测试守住。**测量仪器优先**：NL 评审不可靠时 retail 的任何分数都不成立，先修评审、重评旧轨迹、再用修好的评审重测。
   2. 模型调用不得静默降级——限流重试、失败标记、无效局约定已落地；评审失败同样走无效局。
-  3. tau3，按 `DOCGAP.md` 的"丢在哪一步"排序：(a) **harness 的检索后信息保全**——摘要器在行首编号处把程序文档拦腰砍断（工具名在被砍掉的部分里）、60k 上下文裁剪驱逐早期 KB 结果，共 23 个失败题，上界 +0.103（离线实现中，`KB-PRESERVE.md`）；(b) "工具名就在眼前却没建立" 37 题，上界 +0.196，是执行缺口，目前没有可靠手段（v6 式命令式提示 0/39）；(c) top-10 截断 15 题，上界 +0.062，需要变体级改动；(d) 产品对比与利息的确定性计算器；(e) 调用守卫的真实 A/B（只测 `ids` 臂，预期收益小）。**不要做**：查询改写、搜索触发提示、语义检索升级——这两类失败在官方跑里都是 0 题。
+  3. tau3，按 `DOCGAP.md` 的"丢在哪一步"排序：(a) **harness 的检索后信息保全**（`SWAYBOT_TAU3_KB_PRESERVE`，默认关；`KB-PRESERVE.md`）——离线回放显示 `persist` 一个子开关就能救回 53 个丢失文档对里的 51 个（23 题），上界 +0.103；`procedure` 让每次结果膨胀 2481 字符并造成新的丢失、`hints` 是 0/53，都不进 A/B。真实 A/B（对照 vs `persist`，20 题，≤60 局 × ≤100 步，两臂保持正式栈的 `max_tokens=16384`）已批准；(b) "工具名就在眼前却没建立" 37 题，上界 +0.196，是执行缺口，目前没有可靠手段（v6 式命令式提示 0/39）；(c) top-10 截断 15 题，上界 +0.062，需要变体级改动；(d) 产品对比与利息的确定性计算器；(e) 调用守卫的真实 A/B（只测 `ids` 臂，预期收益小）。**不要做**：查询改写、搜索触发提示、语义检索升级——这两类失败在官方跑里都是 0 题。
   4. 在有提升空间的难度阶梯上做带对照的多代自我改进实验。
   5. 压噪声（重复 3 次、补报 pass^2）；固定快筛集与调用缓存；给核心规模设预算。
