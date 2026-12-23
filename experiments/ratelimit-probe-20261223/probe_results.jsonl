@@ -1,0 +1,16 @@
+{"kind": "raw_http", "ts": "23:33:55", "i": 0, "http_status": 429, "error_code": "1302", "body_head": "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制，请您控制请求频率\"}}", "latency_s": 0.25}
+{"kind": "raw_http", "ts": "23:34:00", "i": 1, "http_status": 429, "error_code": "1302", "body_head": "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制，请您控制请求频率\"}}", "latency_s": 0.2}
+{"kind": "raw_http", "ts": "23:34:05", "i": 2, "http_status": 429, "error_code": "1302", "body_head": "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制，请您控制请求频率\"}}", "latency_s": 0.17}
+{"kind": "raw_http", "ts": "23:34:10", "i": 3, "http_status": 429, "error_code": "1302", "body_head": "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制，请您控制请求频率\"}}", "latency_s": 0.14}
+{"kind": "raw_http", "ts": "23:34:15", "i": 4, "http_status": 429, "error_code": "1302", "body_head": "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制，请您控制请求频率\"}}", "latency_s": 0.22}
+{"kind": "sdk_exc", "ts": "23:34:21", "i": 0, "exc_type": "TypeError", "exc_module": "builtins", "status_code": null, "body": null, "message": "Completions.create() got an unexpected keyword argument 'thinking'", "latency_s": 0.16}
+{"kind": "sdk_exc", "ts": "23:34:26", "i": 1, "exc_type": "TypeError", "exc_module": "builtins", "status_code": null, "body": null, "message": "Completions.create() got an unexpected keyword argument 'thinking'", "latency_s": 0.0}
+{"kind": "sdk_exc", "ts": "23:34:31", "i": 2, "exc_type": "TypeError", "exc_module": "builtins", "status_code": null, "body": null, "message": "Completions.create() got an unexpected keyword argument 'thinking'", "latency_s": 0.0}
+{"kind": "sdk_exc", "ts": "23:34:36", "i": 3, "exc_type": "TypeError", "exc_module": "builtins", "status_code": null, "body": null, "message": "Completions.create() got an unexpected keyword argument 'thinking'", "latency_s": 0.0}
+{"kind": "sdk_exc", "ts": "23:34:41", "i": 4, "exc_type": "TypeError", "exc_module": "builtins", "status_code": null, "body": null, "message": "Completions.create() got an unexpected keyword argument 'thinking'", "latency_s": 0.0}
+{"kind": "sdk_exc", "run": "run2", "ts": "00:35:46", "i": 0, "exc_type": "RateLimitError", "exc_module": "openai", "status_code": 429, "body": {"code": "1302", "message": "您的账户已达到速率限制，请您控制请求频率"}, "message": "Error code: 429 - {'error': {'code': '1302', 'message': '您的账户已达到速率限制，请您控制请求频率'}}", "latency_s": 0.33, "http_status": 429, "rate_headers": {}}
+{"kind": "sdk_ok", "run": "run2", "ts": "00:35:52", "i": 1, "content": "OK", "finish_reason": "stop", "latency_s": 1.09}
+{"kind": "sdk_ok", "run": "run2", "ts": "00:35:57", "i": 2, "content": "OK", "finish_reason": "stop", "latency_s": 0.76}
+{"kind": "sdk_ok", "run": "run2", "ts": "00:36:03", "i": 3, "content": "OK", "finish_reason": "stop", "latency_s": 0.8}
+{"kind": "sdk_ok", "run": "run2", "ts": "00:36:09", "i": 4, "content": "OK", "finish_reason": "stop", "latency_s": 0.78}
+{"kind": "sdk_exc", "run": "run2", "ts": "00:36:14", "i": 5, "exc_type": "RateLimitError", "exc_module": "openai", "status_code": 429, "body": {"code": "1302", "message": "您的账户已达到速率限制，请您控制请求频率"}, "message": "Error code: 429 - {'error': {'code': '1302', 'message': '您的账户已达到速率限制，请您控制请求频率'}}", "latency_s": 0.15, "http_status": 429, "rate_headers": {}}
