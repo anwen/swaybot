@@ -171,6 +171,12 @@ class LLMBrain:
         _merge_metadata(metadata, call_info)
         response = normalize_response(result)
         if response is None:
+            # No model response at all (retries exhausted): an infrastructure
+            # failure, not a model decision. Flag it so callers can tell this
+            # apart from a prose fallback and discard the run instead of
+            # scoring a fallback action.
+            call_info["model_failed"] = True
+            _merge_metadata(metadata, call_info)
             error_detail = call_info.get("error", "")
             message = "LLM call failed after retries"
             if error_detail:

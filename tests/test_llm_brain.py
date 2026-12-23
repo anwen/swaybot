@@ -432,6 +432,40 @@ def test_llm_brain_fallback_after_retries_exhausted(mock_openai):
 
 
 @patch("swaybot.models.OpenAI")
+def test_llm_brain_flags_model_call_failure_for_callers(mock_openai):
+    client = MagicMock()
+    client.chat.completions.create.side_effect = RuntimeError("timeout")
+    mock_openai.return_value = client
+
+    brain = LLMBrain(
+        api_key="test-key",
+        base_url="http://localhost/v1",
+        model="test-model",
+        max_retries=0,
+        backoff=0.0,
+    )
+    failed: dict = {}
+    brain.think(
+        {"task": "test", "step": 0, "max_steps": 3, "history": []},
+        ["echo", "done"],
+        metadata=failed,
+    )
+    assert failed["model_failed"] is True
+
+    # A prose reply is the model's own (unparseable) output, not a failed
+    # call: it must not be flagged, or runners would discard valid episodes.
+    client.chat.completions.create.side_effect = None
+    client.chat.completions.create.return_value = _mock_response("just prose, no tool call")
+    prose: dict = {}
+    brain.think(
+        {"task": "test", "step": 0, "max_steps": 3, "history": []},
+        ["echo", "done"],
+        metadata=prose,
+    )
+    assert "model_failed" not in prose
+
+
+@patch("swaybot.models.OpenAI")
 def test_llm_brain_populates_metadata(mock_openai):
     client = MagicMock()
     response = _mock_response('{"name": "done", "args": {}}')
