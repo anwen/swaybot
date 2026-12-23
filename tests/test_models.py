@@ -189,14 +189,17 @@ def test_llm_brain_auto_wraps_with_rollout_dir(tmp_path, monkeypatch):
     assert list(tmp_path.glob("model-io-*.jsonl"))
 
 
-def test_text_mode_fallback_logs_event(tmp_path):
-    """自动降级必须显形（PRINCIPLES 移除标准依赖这个事件可观察）。"""
+def test_tool_rejection_surfaces_as_error_never_prose_fallback():
+    """端点拒绝 tools 参数必须显式报错（descriptive error -> model_failed），
+    绝不静默降级为文本模式重试。文本模式已于 2026-12-24 删除
+    （PRINCIPLES.md：整个网关时代 model.text_mode_fallback 零触发）。"""
     import io
     import json
     import logging
     from unittest.mock import MagicMock, patch
 
     import swaybot.models as models_mod
+    from swaybot.llm_brain import LLMBrain
     from swaybot.logging import JSONFormatter
 
     logger = logging.getLogger("swaybot.events")
@@ -208,30 +211,52 @@ def test_text_mode_fallback_logs_event(tmp_path):
     handler.setFormatter(JSONFormatter())
     logger.addHandler(handler)
     try:
-        with patch.object(models_mod, "OpenAI") as mock_openai:
+        with patch.object(models_mod, "OpenAI"):
             model = models_mod.OpenAIModel(
-                api_key="k", base_url="http://x/v1", model="m", max_retries=1
+                api_key="k", base_url="http://x/v1", model="m",
+                max_retries=1, backoff=0.01,
             )
-            ok = MagicMock()
-            ok.choices = [MagicMock()]
-            ok.choices[0].message.content = "done"
-            ok.choices[0].finish_reason = "stop"
-            ok.usage = None
             model._client.chat.completions.create = MagicMock(
-                side_effect=[
-                    RuntimeError("tool choice requires enable-auto-tool-choice"),
-                    ok,
-                ]
+                side_effect=RuntimeError(
+                    "tool choice requires enable-auto-tool-choice"
+                )
             )
+            metadata: dict = {}
             response = model.generate(
-                [{"role": "user", "content": "q"}], tools=[{"name": "done"}]
+                [{"role": "user", "content": "q"}],
+                metadata=metadata,
+                tools=[{"name": "done"}],
             )
-            assert response is not None and response.text == "done"
-        lines = [l for l in stream.getvalue().splitlines() if l.strip()]
-        assert lines, "fallback 事件未落日志"
-        payload = json.loads(lines[-1])
-        assert payload["event"]["type"] == "model.text_mode_fallback"
-        assert "enable-auto-tool-choice" in payload["event"]["error"]
+            assert response is None, "降级路径已删除：拒绝必须以失败收场"
+            assert "enable-auto-tool-choice" in metadata["error"]
+        lines = [ln for ln in stream.getvalue().splitlines() if ln.strip()]
+        assert not any(
+            "text_mode_fallback" in ln for ln in lines
+        ), "text-mode 降级事件已删除，不得再触发"
+
+        # Brain 层：同一个拒绝必须标记 model_failed，错误信息可辨，
+        # 且不得把错误文本当作 final_answer 的正文（无 prose 解析回退）。
+        class _RejectingModel:
+            supports_tools = True
+
+            def generate(self, messages, metadata=None, tools=None, **_):
+                if metadata is not None:
+                    metadata["error"] = (
+                        "tool choice requires enable-auto-tool-choice"
+                    )
+                return None
+
+        brain = LLMBrain(backend=_RejectingModel())
+        call_info: dict = {}
+        action = brain.think(
+            {"task": "t", "step": 0, "max_steps": 3, "history": []},
+            ["done"],
+            metadata=call_info,
+        )
+        assert call_info.get("model_failed") is True
+        assert action["name"] == "echo"
+        assert "enable-auto-tool-choice" in action["args"]["message"]
+        assert "final_answer" not in json.dumps(action)
     finally:
         logger.handlers, logger.propagate = original_handlers, original_propagate
 

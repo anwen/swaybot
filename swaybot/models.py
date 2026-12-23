@@ -419,15 +419,6 @@ class OpenAIModel:
             thinking = env in ("1", "true", "yes", "enabled")
         self.thinking = bool(thinking)
 
-        # Some OpenAI-compatible deployments do not support native function
-        # calling.  Let users (or benchmark configs) force text-mode generation.
-        if os.environ.get("SWAYBOT_FORCE_TEXT_MODE", "").lower() in (
-            "1",
-            "true",
-            "yes",
-        ):
-            self.supports_tools = False
-
         if not self.api_key:
             raise ValueError(
                 "OpenAI model requires an API key. "
@@ -508,25 +499,11 @@ class OpenAIModel:
                     metadata["error"] = last_error
                 from .logging import log_event
 
-                # Some providers accept chat completions but reject native tool-calling.
-                # Drop the tools parameter and retry immediately; the system prompt
-                # still describes available tools as JSON schema.
-                # REMOVAL CRITERION (PRINCIPLES.md): this fallback exists for
-                # endpoints that reject the tools parameter (self-hosted vLLM
-                # without --enable-auto-tool-choice, degraded quantized serving).
-                # Models without native tool calls are effectively extinct in
-                # 2026 — if this event stays unfired across an entire gateway
-                # era, delete text mode with it.
-                lowered = last_error.lower()
-                if openai_tools and (
-                    ("tool" in lowered and "not supported" in lowered)
-                    or "tool choice requires" in lowered
-                    or "enable-auto-tool-choice" in lowered
-                    or "tool_call_parser" in lowered
-                ):
-                    log_event("model.text_mode_fallback", error=last_error[:200])
-                    openai_tools = []
-                    continue
+                # No silent downgrade: an endpoint that rejects the tools
+                # parameter surfaces here as a descriptive metadata["error"]
+                # (and, upstream, model_failed) — never as prose parsing.
+                # Text mode was removed 2026-12-24 (PRINCIPLES.md: zero
+                # model.text_mode_fallback triggers across a full gateway era).
                 if _is_rate_limited(exc):
                     fields = {
                         "status_code": getattr(exc, "status_code", None),

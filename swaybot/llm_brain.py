@@ -186,33 +186,33 @@ class LLMBrain:
             # as text to be re-parsed — no recovery logic can misfire here.
             action = {"name": response.tool_call.name, "args": response.tool_call.args}
         else:
-            action = self._text_action(response.text, perception, available_tools)
+            action = self._text_action(response.text, perception)
         # If the model returned prose instead of a tool call, treat the prose as
         # the final answer rather than echo-truncating it.  This commonly happens
         # with reasoning models: reasoning tokens exhaust the output budget so
         # the final_answer tool call is never emitted (finish_reason=length), and
         # the model's visible content is a prose answer that parse_action can't
-        # parse as JSON/XML.  Wrapping it as final_answer lets the turn complete
+        # parse as JSON.  Wrapping it as final_answer lets the turn complete
         # with the full answer instead of looping on a 200-char echo.
-        # NOTE the is_explicit_tool_call guard: a genuine JSON/XML echo call
-        # must execute as a tool call; only fallback-wrapped PROSE becomes the
-        # final answer.  (Text-mode branch only; structural tool calls above
-        # can never be hijacked.)
+        # NOTE the is_explicit_tool_call guard: a genuine JSON echo call in the
+        # str-shorthand channel must execute as a tool call; only fallback-wrapped
+        # PROSE becomes the final answer.  (Structural tool calls above carry
+        # their action in response.tool_call and can never be hijacked.)
         if (
             action.get("name") == "echo"
             and response is not None
             and response.text
             and response.text.strip()
-            and not is_explicit_tool_call(response.text, available_tools)
+            and not is_explicit_tool_call(response.text)
         ):
             prose = response.text.strip()
             if len(prose) > PROSE_CAP_CHARS:
                 prose = prose[:PROSE_CAP_CHARS]
             # If the prose contains tool-call tags the model meant to invoke
             # (e.g. "<KB_search_bm25 query=...>") but couldn't because the tool
-            # wasn't available this turn (force_final / text mode), those tags
-            # are not part of the answer to the user — strip them so the user
-            # never sees raw tool syntax. The surrounding prose is kept.
+            # wasn't available this turn (force_final), those tags are not part
+            # of the answer to the user — strip them so the user never sees raw
+            # tool syntax. The surrounding prose is kept.
             if PROSE_TOOL_TAG_RE.search(prose):
                 stripped = strip_prose_tool_tags(prose)
                 if stripped.strip():
@@ -258,19 +258,16 @@ class LLMBrain:
     ) -> dict:
         """Build the shared system message.
 
-        When the backend supports native tool calling and tool schemas are
-        available, use the ``system_fc`` template.  That template omits the
-        inline JSON-schema dump and the "reply with JSON" instruction, so the
-        model uses the OpenAI ``tools`` parameter instead of emitting JSON text.
+        Always the ``system_fc`` template: the model is expected to act via
+        the OpenAI ``tools`` parameter. (The legacy inline-schema text-mode
+        prompt was removed 2026-12-24; see PRINCIPLES.md.) The template
+        itself handles the no-schemas case by listing tool names.
         """
-        tool_descriptions = perception.get("tool_descriptions")
-        supports_tools = getattr(self._model, "supports_tools", False)
-        template = "system_fc" if (supports_tools and tool_descriptions) else "system"
         return {
             "role": "system",
             "content": render_prompt(
-                template,
-                tool_descriptions=tool_descriptions,
+                "system_fc",
+                tool_descriptions=perception.get("tool_descriptions"),
                 available_tools=available_tools,
                 behavior_guidance=perception.get("behavior_guidance"),
                 project_instructions=perception.get("project_instructions"),
@@ -278,16 +275,16 @@ class LLMBrain:
         }
 
     @staticmethod
-    def _text_action(
-        raw: str, perception: dict, available_tools: list[str]
-    ) -> dict[str, Any]:
-        """Text-mode fallback: parse an action out of plain model output.
+    def _text_action(raw: str, perception: dict) -> dict[str, Any]:
+        """Text channel of a native-FC stack: parse a JSON action object out
+        of model text, else wrap the prose as a fallback action.
 
-        Only reached when the backend produced no structural tool call —
-        text-only backends or forced text mode. XML-tag recovery and the
-        prose fallback live in parsing.py, scoped exactly to this path.
+        Reached when the backend produced no structural tool call — the
+        str-shorthand contract of ``normalize_response`` (scripted/replay
+        models) or prose content from a real endpoint. XML-tag recovery is
+        gone with text mode (2026-12-24): a non-JSON reply is prose.
         """
-        return parse_action(raw, perception, available_tools)
+        return parse_action(raw, perception)
 
     def _plan(
         self,

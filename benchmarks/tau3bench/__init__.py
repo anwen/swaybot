@@ -54,16 +54,6 @@ def _tool_fallback_generate(
 
     model = remap_model(model)
 
-    force_text = os.environ.get("SWAYBOT_FORCE_TEXT_MODE", "").lower() in (
-        "1",
-        "true",
-        "yes",
-    )
-    if force_text and tools is not None:
-        return original_generate(
-            model, messages, tools=None, tool_choice=None, **kwargs
-        )
-
     if call_name and "nl_assertion" in str(call_name):
         from . import judge as _judge
 

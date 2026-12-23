@@ -421,7 +421,8 @@ class TestTau3BenchHelpers:
         assert result["customer_id"] == "C1001"
 
     def test_tool_fallback_generate_retries_without_tools(self):
-        """tau2 generate wrapper should fall back to text mode on tool rejection."""
+        """tau2 generate wrapper (via gateway retries) should retry without
+        tools on tool rejection instead of crashing the evaluation."""
         from benchmarks.tau3bench import _tool_fallback_generate
 
         calls = []

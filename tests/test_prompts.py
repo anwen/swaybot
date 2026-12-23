@@ -33,12 +33,6 @@ def test_render_prompt_conditional_and_loops(tmp_path: Path):
     assert render_prompt("test", prompts_dir=prompts_dir, items=[]) == "None"
 
 
-def test_load_default_system_prompt_exists():
-    text = load_prompt("system")
-    assert "SwayBot" in text
-    assert "JSON" in text
-
-
 def test_load_default_user_prompt_exists():
     text = load_prompt("user")
     assert "Task:" in text
@@ -50,7 +44,7 @@ def test_render_missing_prompt_raises(tmp_path: Path):
         load_prompt("missing", prompts_dir=tmp_path)
 
 
-@pytest.mark.parametrize("template", ["system", "system_fc"])
+@pytest.mark.parametrize("template", ["system_fc"])
 def test_behavior_guidance_is_cache_suffix(template):
     """behavior_guidance changes every turn (repeat-guard notices, lessons);
     it must render after all stable content so the stable prefix — the part

@@ -40,20 +40,6 @@ PROMPT_CASES = {
             skill_context="- skill: kb-lookup",
         ),
     ),
-    "system-bare": ("system", dict(_BASE)),
-    "system-schemas": (
-        "system",
-        dict(
-            _BASE,
-            tool_descriptions=[
-                {
-                    "name": "final_answer",
-                    "description": "Provide the final answer.",
-                    "parameters": {"type": "object", "properties": {}},
-                }
-            ],
-        ),
-    ),
     "user-default": (
         "user",
         dict(task="count to three", step=1, max_steps=5, history=[]),
