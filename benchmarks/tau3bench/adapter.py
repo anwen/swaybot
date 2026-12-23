@@ -322,7 +322,6 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         if not call_id:
             return ""
         if call_id in self._tool_call_names:
-            print(f"[SWAYBOT DEBUG] dict lookup {call_id} -> {self._tool_call_names[call_id]}", flush=True)
             return self._tool_call_names[call_id]
         for msg in reversed(conversation_messages):
             if msg.get("role") != "assistant":
@@ -339,7 +338,6 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             call_id = tc.get("id", "")
             if name and call_id:
                 self._tool_call_names[call_id] = name
-                print(f"[SWAYBOT DEBUG] registered {call_id} -> {name}", flush=True)
 
     def _build_registry(self, tools: list[Any]) -> ToolRegistry:
         registry = ToolRegistry()
@@ -415,11 +413,7 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
                     tool_name, content, self._param_names_for_tool(tool_name)
                 )
                 if augmented != content:
-                    print(
-                        f"[SWAYBOT] augmented tool error for '{tool_name}': "
-                        f"appended remediation directive",
-                        flush=True,
-                    )
+                    log_event("tau3.tool_error_augmented", tool=tool_name)
                 content = augmented
             return [
                 {
@@ -576,24 +570,11 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         """
         seen: set[str] = set()
         chunks: list[str] = []
-        for idx, msg in enumerate(messages):
+        for msg in messages:
             if msg.get("role") != "tool" or not isinstance(msg.get("content"), str):
                 continue
             call_id = msg.get("tool_call_id", "")
-            tool_name = ""
-            if call_id:
-                tool_name = self._tool_name_for_call_id(call_id, messages)
-            # Fall back to scanning preceding assistant messages for the id.
-            if not tool_name:
-                for prev in reversed(messages[:idx]):
-                    if prev.get("role") != "assistant":
-                        continue
-                    for tc in prev.get("tool_calls") or []:
-                        if tc.get("id") == call_id:
-                            tool_name = tc.get("function", {}).get("name", "")
-                            break
-                    if tool_name:
-                        break
+            tool_name = self._tool_name_for_call_id(call_id, messages)
             if not _is_kb_search(tool_name):
                 continue
             text = msg["content"].strip()
