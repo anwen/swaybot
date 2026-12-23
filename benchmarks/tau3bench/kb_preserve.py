@@ -1,5 +1,12 @@
 """KB information preservation for the tau3 adapter (default-OFF, stdlib only).
 
+A/B RESULT (2026-12-24, KB-PRESERVE.md section 10): NEGATIVE. With ``persist``
+on, the tool names were restored in view on every failing task (19-33 tracked
+per task) and the paired conversion difference over 15 failing tasks was
+still 0 (control 0/15, treatment 0/15). Keep the switch off; do not re-run
+this A/B hoping for a different answer. The bottleneck is execution — names
+in view that are never acted on — not visibility.
+
 DOCGAP (experiments/tau3-improve-20261024/DOCGAP.md) showed that the tau3
 harness loses KB information AFTER retrieval: the summarizer cuts each
 document's body at its first line-initial ``N.`` numbered line (procedure
