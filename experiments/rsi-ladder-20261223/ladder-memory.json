@@ -302,5 +302,43 @@
     "refuted_count": 0,
     "last_verified_at": "",
     "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:20:52.038199+00:00",
+    "content": "Repeating an opposite-direction pair like southwest then northeast (steps 5–11, 14–25, 42–58) yields reward=0.00 every time and means you are bouncing between two adjacent tiles; when an action pair cycles with zero reward, break the loop and try untried directions instead of re-issuing the same oscillation.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:20:52.043374+00:00",
+    "content": "Pressing '8' at step 59 returned msg='In what direction?' with reward=-0.01, wasting a turn; invalid direction keys burn steps in a timeout-limited episode, so use only standard NetHack movement keys (hjkl/yubn or numpad) and avoid anything that prompts for a direction.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
   }
 ]
