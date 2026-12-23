@@ -226,5 +226,81 @@
     "refuted_count": 0,
     "last_verified_at": "",
     "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:03:09.409866+00:00",
+    "content": "Repeating opposite-direction move pairs (east→west, southeast→northwest) produced zero reward for ~50 steps, meaning the agent was stuck oscillating in place; when moves yield no reward change, abandon the loop and probe a different untried direction.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:03:09.416615+00:00",
+    "content": "Issuing a kick (action '9' → 'You kick at empty space') cost a turn and negative reward with no target present; avoid spending steps on kick/search actions in bare corridors where nothing is indicated.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:03:28.058095+00:00",
+    "content": "In MiniHack-Corridor-R2-v0, moving south repeatedly (3 consecutive 'south' actions) reached the goal and won the episode with the +1.00 reward, so committing to a single corridor direction can be an effective movement strategy.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
+  },
+  {
+    "kind": "theory",
+    "scope": "long_term",
+    "source": "ladder-gen3",
+    "tags": [
+      "nethack-ladder"
+    ],
+    "created_at": "2026-12-23T22:03:28.062248+00:00",
+    "content": "Intermediate steps in a corridor episode gave reward 0.00 with the win reward only arriving on the final step, so zero per-step rewards do not indicate a wrong path when progress toward the exit is being made.",
+    "evidence": "",
+    "credibility": 0.6,
+    "surprise": 0.0,
+    "relation": "",
+    "applicability": "",
+    "supported_count": 0,
+    "refuted_count": 0,
+    "last_verified_at": "",
+    "step_kind": "memory"
   }
 ]
