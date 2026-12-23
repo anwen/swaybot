@@ -27,13 +27,26 @@ Invalid-episode convention (orchestrator, 2026-12-24):
   generate() returned None (think() falls back to an echo/done action whose
   message carries "LLM call failed after retries"). Any such step marks the
   episode invalid=true: excluded from every arm's denominator, rerun up to
-  2 times (3 attempts total). A PARSE failure (model answered but the answer
-  holds no valid action word) is the model's own output discipline - a
-  valid failure, counted normally in every arm.
+  2 times (3 attempts total), SAME seed (same layout). A PARSE failure
+  (model answered but the answer holds no valid action word) is the model's
+  own output discipline - a valid failure, counted normally in every arm.
+
+Seeds (main fact, 2026-12-24): make_env(task_id, seed=k) pins the layout
+via MiniHack's constructor-level seeds; gymnasium reset(seed=...) does NOT
+reseed the NetHack RNG. Every slot gets a deterministic seed derived from
+(phase, gen, task, ep) via sha1; holdout phase is arm-independent so test
+ep i and control ep i share the seed (paired comparison). The seed is
+written into each JSONL row.
+
+Rate-limit circuit breaker: over 10-minute windows, if >=6 model calls
+were made and more than half failed, the run stops (results are on disk;
+resume later). Model-layer 429/1302 retries handle transient throttling.
 
 Usage:
   python run_ladder.py --offline-test                 # fake-brain pipeline check, no network
   python run_ladder.py --smoke                        # 1 real episode (<=10 steps) + 1 extraction
+  python run_ladder.py --pilot                        # headroom probe: L1..L3 x 2, no memory
+      [--pilot-levels id,id,id] [--pilot-eps 2]
   python run_ladder.py --gens 3 --learn 3 --test 3    # formal run (Phase B)
       [--levels id0,id1,id2,id3] [--max-steps 60] [--memory f] [--results f]
 
@@ -45,9 +58,11 @@ the next attempt, so interrupted runs continue safely.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
+from collections import deque
 from pathlib import Path
 
 RUN_DIR = Path(__file__).parent
@@ -77,6 +92,22 @@ DEFAULT_LEVELS = [
     "MiniHack-Corridor-R2-v0",   # L2 corridor, precision navigation
     "MiniHack-Corridor-R3-v0",   # L3 longer corridor
 ]
+
+BREAKER_WINDOW_S = 600        # rate-limit circuit breaker window
+BREAKER_MIN_CALLS = 6         # min calls in window before the ratio is judged
+BREAKER_MAX_FAIL_RATIO = 0.5  # >half of calls failing in 10 min -> stop
+
+
+def _slot_seed(phase: str, gen: int, task: str, ep: int) -> int:
+    """Deterministic per-episode layout seed (replayable, resume-proof).
+
+    phase is arm-INDEPENDENT for holdout slots ("holdout"): test ep i and
+    control ep i on the same level share the seed -> paired comparison that
+    cancels layout difficulty. Reruns of invalid episodes reuse the same
+    seed (same layout, per orchestrator convention).
+    """
+    key = f"{phase}|{gen}|{task}|{ep}"
+    return int(hashlib.sha1(key.encode()).hexdigest()[:8], 16)
 
 
 def _model_call_failed(call_info: dict, action: dict) -> bool:
@@ -171,26 +202,30 @@ class ResultLog:
         self.rows.append(row)
 
     def summary(self) -> str:
-        """Per-(gen, arm) stats over VALID rows only."""
+        """Per-(gen, arm, task) stats over VALID rows only."""
         by: dict[tuple, list[dict]] = {}
         for r in self.rows:
             if r.get("invalid"):
                 continue
-            by.setdefault((r["gen"], r["arm"]), []).append(r)
+            by.setdefault((r["gen"], r["arm"], r["task"]), []).append(r)
         out = ["==== LADDER SUMMARY (valid episodes only) ===="]
-        for (gen, arm), rows in sorted(by.items()):
+        for (gen, arm, task), rows in sorted(by.items()):
             n = len(rows)
             succ = sum(1 for r in rows if r["success"])
             steps_ok = [r["steps"] for r in rows if r["success"]]
             avg = f"{sum(steps_ok) / len(steps_ok):.1f}" if steps_ok else "-"
             pf = sum(r["parse_fail_steps"] for r in rows)
             out.append(
-                f"gen{gen} [{arm}] n={n} success={succ}/{n} "
+                f"gen{gen} [{arm}] {task} n={n} success={succ}/{n} "
                 f"avg_steps_on_success={avg} parse_fail_steps_total={pf}"
             )
-        for gen in sorted({g for g, _ in by}):
-            t = by.get((gen, "test"), [])
-            c = by.get((gen, "control"), [])
+        gens = {k[0] for k in by}
+        arms_by_gen: dict[int, dict[str, list[dict]]] = {}
+        for (gen, arm, _task), rows in by.items():
+            arms_by_gen.setdefault(gen, {}).setdefault(arm, []).extend(rows)
+        for gen in sorted(gens):
+            t = arms_by_gen.get(gen, {}).get("test", [])
+            c = arms_by_gen.get(gen, {}).get("control", [])
             if t and c:
                 ts = sum(r["success"] for r in t) / len(t)
                 cs = sum(r["success"] for r in c) / len(c)
@@ -203,7 +238,8 @@ class Ladder:
     """One configured run: file paths, memory store, brain factory."""
 
     def __init__(self, args, brain_factory, lesson_brain_factory,
-                 results: Path, memory: Path, tag: str = "") -> None:
+                 results: Path, memory: Path, tag: str = "",
+                 enable_breaker: bool = True) -> None:
         self.args = args
         self.brain_factory = brain_factory
         self.lesson_brain_factory = lesson_brain_factory
@@ -217,6 +253,25 @@ class Ladder:
         # raw result (with transcript) of the most recent attempt per slot key,
         # used as extraction input for the learn arm
         self._last_results: dict[tuple, dict] = {}
+        # rate-limit circuit breaker: (timestamp, failed) per model call
+        self.enable_breaker = enable_breaker
+        self._call_window: deque[tuple[float, bool]] = deque()
+
+    def _note_call(self, failed: bool) -> None:
+        if not self.enable_breaker:
+            return
+        now = time.time()
+        self._call_window.append((now, failed))
+        while self._call_window and now - self._call_window[0][0] > BREAKER_WINDOW_S:
+            self._call_window.popleft()
+        n = len(self._call_window)
+        if n >= BREAKER_MIN_CALLS:
+            fails = sum(1 for _, f in self._call_window if f)
+            if fails / n > BREAKER_MAX_FAIL_RATIO:
+                raise RuntimeError(
+                    f"rate-limit circuit breaker: {fails}/{n} model calls failed "
+                    f"in the last {BREAKER_WINDOW_S // 60} min - stopping per "
+                    "protocol (results so far are on disk; resume later)")
 
     # ---- memory -> guidance projection (same shape as run_rsi.py) ----
 
@@ -262,6 +317,7 @@ class Ladder:
         }
         call_info: dict = {}
         action = brain.think(perception, ["final_answer"], metadata=call_info)
+        self._note_call(_model_call_failed(call_info, action))
         answer = ""
         if action.get("name") == "final_answer":
             answer = strip_markdown_fences(str(action.get("args", {}).get("answer", "")))
@@ -285,8 +341,9 @@ class Ladder:
 
     # ---- one episode (nethack run_experiment.py loop + step accounting) ----
 
-    def run_episode(self, env_id: str, guidance: str, max_steps: int) -> dict:
-        env = make_env(env_id)
+    def run_episode(self, env_id: str, guidance: str, max_steps: int,
+                    seed: int) -> dict:
+        env = make_env(env_id, seed=seed)
         action_map = build_action_map(env)
         obs, _ = env.reset()
         transcript: list[str] = []
@@ -316,7 +373,9 @@ class Ladder:
                           "args": {"message": f"LLM call failed after retries: {exc}"}
                           }
                 call_info = {}
-            if _model_call_failed(call_info, action):
+            failed = _model_call_failed(call_info, action)
+            self._note_call(failed)
+            if failed:
                 model_fail_steps += 1
                 events.append(f"step{step}:model_failed")
                 act = wait_idx if wait_idx is not None else env.action_space.sample()
@@ -343,6 +402,7 @@ class Ladder:
         env.close()
         return {
             "task": env_id,
+            "seed": seed,
             "success": bool(done and total_reward > 0),
             "steps": step,
             "total_reward": round(total_reward, 2),
@@ -356,18 +416,18 @@ class Ladder:
     # ---- one episode slot: dedup/resume + invalid rerun policy ----
 
     def run_slot(self, gen: int, arm: str, env_id: str, ep: int,
-                 guidance: str, max_steps: int) -> dict:
+                 guidance: str, max_steps: int, seed: int) -> dict:
         if (row := self.log.valid_row(gen, arm, env_id, ep)) is not None:
             row["_cached"] = True  # done by a previous process; no raw result
             return row
         start_attempt = self.log.invalid_count(gen, arm, env_id, ep)
         row: dict = {}
         for attempt in range(start_attempt, MAX_ATTEMPTS):
-            res = self.run_episode(env_id, guidance, max_steps)
+            res = self.run_episode(env_id, guidance, max_steps, seed)
             self._last_results[self.log._key(gen, arm, env_id, ep)] = res
             row = {
                 "gen": gen, "arm": arm, "task": env_id, "ep": ep,
-                "attempt": attempt,
+                "attempt": attempt, "seed": seed,
                 "success": res["success"], "steps": res["steps"],
                 "total_reward": res["total_reward"],
                 "parse_fail_steps": res["parse_fail_steps"],
@@ -400,8 +460,9 @@ class Ladder:
             # LEARN arm on the training level, with accumulated memory
             for ep in range(learn_n):
                 guidance = self.guidance_text()
+                seed = _slot_seed("learn", gen, train_level, ep)
                 res = self.run_slot(gen, "learn", train_level, ep, guidance,
-                                    self.args.max_steps)
+                                    self.args.max_steps, seed)
                 if res.get("invalid") or res.get("_cached"):
                     continue  # infra failure has nothing to learn; cached was
                     # already extracted (and its rules memorized) when first run
@@ -413,14 +474,17 @@ class Ladder:
                 self.project_guidance(gen)
             self.snapshot_guidance(gen)
 
-            # HOLDOUT eval on the next level: test/control interleaved
+            # HOLDOUT eval on the next level: test/control interleaved, with
+            # PAIRED seeds (both arms see the same layouts, per ep index)
             order: list[tuple[str, int]] = []
             for i in range(test_n):
                 order.append(("test", i))
                 order.append(("control", i))
             for arm, ep in order:
                 guidance = self.guidance_text() if arm == "test" else ""
-                self.run_slot(gen, arm, holdout, ep, guidance, self.args.max_steps)
+                seed = _slot_seed("holdout", gen, holdout, ep)
+                self.run_slot(gen, arm, holdout, ep, guidance,
+                              self.args.max_steps, seed)
             self.snapshot_guidance(gen)
         self.write_ledger()
         print(self.log.summary())
@@ -503,7 +567,8 @@ def run_offline_test(args) -> None:
                                levels=list(DEFAULT_LEVELS))
     ladder = Ladder(args2, factory, lesson_factory,
                     results=out / "results-offline.jsonl",
-                    memory=out / "memory-offline.json", tag="offline-")
+                    memory=out / "memory-offline.json", tag="offline-",
+                    enable_breaker=False)
     ladder.run()
 
     rows = ladder.log.rows
@@ -555,7 +620,8 @@ def run_offline_test(args) -> None:
                                levels=list(DEFAULT_LEVELS))
     ladder2 = Ladder(args3, factory2, lesson_factory,
                      results=out / "results-offline-invalid.jsonl",
-                     memory=out / "memory-offline-invalid.json", tag="offline2-")
+                     memory=out / "memory-offline-invalid.json", tag="offline2-",
+                     enable_breaker=False)
     ladder2.run()
     rows2 = ladder2.log.rows
     assert len(rows2) == 2, f"expected attempt0(invalid)+attempt1(valid), got {len(rows2)}"
@@ -567,11 +633,30 @@ def run_offline_test(args) -> None:
     # -- 3. resume: replaying the same run adds zero new rows
     ladder3 = Ladder(args2, factory, lesson_factory,
                      results=out / "results-offline.jsonl",
-                     memory=out / "memory-offline.json", tag="offline-")
+                     memory=out / "memory-offline.json", tag="offline-",
+                     enable_breaker=False)
     ladder3.run()
     assert len(ladder3.log.rows) == 4, "resume must not duplicate rows"
     print("offline resume (dedup): PASS (no duplicate rows on rerun)")
     print("OFFLINE PIPELINE: ALL PASS")
+
+
+def run_pilot(args) -> None:
+    """Baseline headroom probe: each pilot level, 2 no-memory episodes."""
+    load_env()
+    from swaybot.llm_brain import LLMBrain
+
+    def factory():
+        return LLMBrain(temperature=0.0, max_tokens=1024)
+
+    ladder = Ladder(args, factory, factory,
+                    results=RUN_DIR / "results-pilot.jsonl",
+                    memory=RUN_DIR / "ladder-memory-pilot.json", tag="pilot-")
+    for task in args.pilot_levels:
+        for ep in range(args.pilot_eps):
+            seed = _slot_seed("pilot", 0, task, ep)
+            ladder.run_slot(0, "pilot", task, ep, "", args.max_steps, seed)
+    print(ladder.log.summary())
 
 
 def run_smoke(args) -> None:
@@ -585,9 +670,11 @@ def run_smoke(args) -> None:
     ladder = Ladder(args, factory, factory,
                     results=RUN_DIR / "results-smoke.jsonl",
                     memory=RUN_DIR / "ladder-memory-smoke.json", tag="smoke-")
-    res = ladder.run_episode(args.levels[0], guidance="", max_steps=10)
+    seed = _slot_seed("smoke", 0, args.levels[0], 0)
+    res = ladder.run_episode(args.levels[0], guidance="", max_steps=10, seed=seed)
     row = {
         "gen": 0, "arm": "smoke", "task": res["task"], "ep": 0, "attempt": 0,
+        "seed": seed,
         "success": res["success"], "steps": res["steps"],
         "total_reward": res["total_reward"],
         "parse_fail_steps": res["parse_fail_steps"],
@@ -625,14 +712,24 @@ def main() -> None:
                     help="comma-separated env ids, easy -> hard; need gens+1")
     ap.add_argument("--memory", default=str(RUN_DIR / "ladder-memory.json"))
     ap.add_argument("--results", default=str(RUN_DIR / "results.jsonl"))
+    ap.add_argument("--pilot", action="store_true",
+                    help="baseline headroom probe: no memory, no extraction")
+    ap.add_argument("--pilot-levels",
+                    default=",".join(DEFAULT_LEVELS[1:4]),
+                    help="comma-separated env ids for --pilot (default L1..L3)")
+    ap.add_argument("--pilot-eps", type=int, default=2,
+                    help="episodes per pilot level")
     ap.add_argument("--offline-test", action="store_true",
                     help="fake-brain end-to-end check, no network")
     ap.add_argument("--smoke", action="store_true",
                     help="1 real episode (<=10 steps) + 1 extraction")
     args = ap.parse_args()
     args.levels = [s.strip() for s in args.levels.split(",") if s.strip()]
+    args.pilot_levels = [s.strip() for s in args.pilot_levels.split(",") if s.strip()]
     if args.offline_test:
         run_offline_test(args)
+    elif args.pilot:
+        run_pilot(args)
     elif args.smoke:
         run_smoke(args)
     else:
