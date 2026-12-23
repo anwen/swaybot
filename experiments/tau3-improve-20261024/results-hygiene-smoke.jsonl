@@ -1,0 +1,3 @@
+{"task": "task_006", "reward": 1.0, "seconds": 51.7, "model_failures": 0, "invalid": false}
+{"task": "task_010", "reward": 1.0, "seconds": 57.0, "model_failures": 0, "invalid": false}
+{"task": "task_034", "reward": 1.0, "seconds": 126.6, "model_failures": 0, "invalid": false}
