@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Protocol, cast, runtime_checkable
 
+from .secrets import redact_record
+
 
 try:
     from openai import (
@@ -311,6 +313,7 @@ class RecordingModel:
             "reasoning": reasoning,
             "error": error or None,
         }
+        record = redact_record(record)
         with self._path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 

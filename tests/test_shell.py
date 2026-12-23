@@ -107,3 +107,19 @@ def test_env_probing_output_is_scrubbed(danger_tool, monkeypatch):
     assert "sk-super-secret-value" not in out
     assert "tok-abc123" not in out
     assert "SWAYBOT_API_KEY=[REDACTED]" in out or "KEY=" in out
+
+
+def test_bare_value_output_is_scrubbed(danger_tool, monkeypatch):
+    """裸值形态（printenv 只输出值、无 NAME= 前缀）也必须被按值抹掉。"""
+    monkeypatch.setenv("SWAYBOT_TEST_PLAIN_KEY", "v4lue-" + "0123456789abcd")
+    out = danger_tool(command="printenv SWAYBOT_TEST_PLAIN_KEY")
+    assert "0123456789abcd" not in out
+    assert "[REDACTED]" in out
+
+
+def test_non_swaybot_secret_values_scrubbed(danger_tool, monkeypatch):
+    """按值收集不限于 SWAYBOT_API_KEY：任何名字像密钥的环境变量都被抹。"""
+    monkeypatch.setenv("GH_" + "TOKEN", "ghp_" + "0123456789abcdef0123")
+    out = danger_tool(command="printenv GH_" + "TOKEN")
+    assert "0123456789abcdef0123" not in out
+    assert "[REDACTED]" in out

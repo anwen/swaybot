@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Protocol, runtime_checkable
 
+from .secrets import redact_record
+
 
 class StorageError(ValueError):
     """Raised when a storage operation fails."""
@@ -148,6 +150,8 @@ class JSONBackend(_BaseFileBackend):
             return json.loads(path.read_text(encoding="utf-8"))
 
     def save(self, key: str, data: Any) -> None:
+        data = redact_record(data)
+
         def _write(tmp: Path) -> None:
             tmp.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2),
@@ -197,6 +201,7 @@ class JSONLBackend(_BaseFileBackend):
 
     def save(self, key: str, data: Any) -> None:
         records = data if isinstance(data, list) else [data]
+        records = [redact_record(record) for record in records]
 
         def _write(tmp: Path) -> None:
             with tmp.open("w", encoding="utf-8") as fh:
@@ -206,6 +211,9 @@ class JSONLBackend(_BaseFileBackend):
         self._atomic_write(key, _write)
 
     def append(self, key: str, record: dict[str, Any]) -> None:
+        # 落盘兜底：runs.jsonl / 会话 JSONL 等一切 JSONL 追加都过这里，
+        # 密钥值（run9 事故）在这里按值抹除。
+        record = redact_record(record)
         with self._lock:
             path = self._path(key)
             path.parent.mkdir(parents=True, exist_ok=True)

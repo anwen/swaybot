@@ -1,10 +1,10 @@
 """Sandboxed shell tool confined to the workspace."""
 
-import re
 import subprocess
 from pathlib import Path
 
 from ..guards import CommandGuard, PathGuard
+from ..secrets import redact
 from ..violations import SecurityError
 from .output_limits import truncate_text
 from . import tool
@@ -82,15 +82,9 @@ class Shell:
                     )
 
 
-# 环境探测（env/env 命令）会把 API key 一并带进工具输出，随后进入
-# 观察、记忆、rollout——生命实验 run9 实际发生了。在源头抹掉敏感值。
-_SECRET_ENV_RE = re.compile(
-    r"(?i)\b([A-Z0-9_]*(?:API_)?(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*)=(\S+)"
-)
-
-
-def _scrub_secrets(output: str) -> str:
-    return _SECRET_ENV_RE.sub(r"\1=[REDACTED]", output)
+# 环境探测（env/printenv 等）会把 API key 一并带进工具输出——既可能是
+# NAME=value 形态，也可能是裸值——随后进入观察、记忆、rollout（生命实验
+# run9 实际发生了）。在源头按值抹除；落盘出口另有 storage/models 兜底。
 
 
 def create_shell_tool(root: Path | str | None = None):
@@ -114,7 +108,7 @@ def create_shell_tool(root: Path | str | None = None):
         ``python3 <script>`` over inline code; give long-running commands a
         larger ``timeout`` (seconds, max 600).
         """
-        output = _scrub_secrets(shell.run(command, cwd, timeout))
+        output = redact(shell.run(command, cwd, timeout))
         return truncate_text(output, shell.path_guard.root)
 
     run_shell_command._shell = shell  # type: ignore[attr-defined]
