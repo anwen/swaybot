@@ -196,6 +196,7 @@ def replay_db(domain: str, task, calls: list[dict]):
         return env
 
     penv, genv = new_env(), new_env()
+    _initial_db_hash = genv.get_db_hash()
     for c in calls:
         name = c["tool"]
         if not penv._has_tool(name):
@@ -219,7 +220,12 @@ def replay_db(domain: str, task, calls: list[dict]):
         penv.get_user_db_hash() == genv.get_user_db_hash()
     )
     diffs = structural_diff(penv.tools.db.model_dump(), genv.tools.db.model_dump())
-    return match, diffs
+    # A DB check is DEGENERATE when the golden actions themselves cannot
+    # mutate the gold env (infeasible golden / read-only golden): gold DB ==
+    # initial DB, so the check only ever penalizes EXTRA agent writes and
+    # gives DB credit to an agent that did nothing.
+    gold_db_unchanged = genv.tools.db.get_hash() == _initial_db_hash
+    return match, diffs, gold_db_unchanged
 
 
 def structural_diff(a, b, path=""):
@@ -377,7 +383,7 @@ def extract(tr: dict, tdef, domain: str) -> dict:
     ri = tr.get("reward_info") or {}
     checks_by_id = {c["action"]["action_id"]: c for c in ri.get("action_checks") or []}
     actions = golden_action_rows(tdef, calls, checks_by_id)
-    db_match_recomputed, diffs = replay_db(domain, tdef, calls)
+    db_match_recomputed, diffs, gold_db_unchanged = replay_db(domain, tdef, calls)
     nls = []
     for n in ri.get("nl_assertions") or []:
         nls.append({
@@ -398,6 +404,7 @@ def extract(tr: dict, tdef, domain: str) -> dict:
         "actions": actions,
         "db_match_recomputed": db_match_recomputed,
         "db_match_env": (ri.get("db_check") or {}).get("db_match"),
+        "gold_db_unchanged": gold_db_unchanged,
         "db_diffs": diffs,
         "nl_checks": nls,
         "ending": detect_ending(tr, calls),
@@ -455,6 +462,178 @@ def classify(ext: dict, tr: dict) -> dict:
     return {"causes": dict(causes), "evidence": ev,
             "action_failures": action_failures}
 
+
+# ---------------------------------------------------------------------------
+# Human-reviewed root causes for the 15 v100 failures (each backed by
+# transcript quotes / DB-replay diffs listed in DOMAIN-CENSUS.md; the
+# mechanical classes above were cross-checked by reading every transcript).
+# Taxonomy: wrong_entity / missing_step / policy_violation / user_simulator /
+# truncation / detail_only / judge_artifact / broken_task / multi.
+# ---------------------------------------------------------------------------
+
+MANUAL_CLASS = {
+    # ---- v100-airline (score = pure final-DB equality) ----
+    ("v100-airline", "12"): {
+        "primary": "policy_violation",
+        "note": "refused the single-passenger in-place cabin change (correct, "
+                "msg16) but then OFFERED and executed the workaround the task "
+                "tests against: booked a new one-way business reservation "
+                "HATHAT for Noah, consuming certificate_6730850 ($250) and 1 "
+                "business seat per flight; golden = only the free baggage "
+                "update on YAX4DR (which the agent did do)",
+    },
+    ("v100-airline", "14"): {
+        "primary": "missing_step",
+        "note": "framed the basic-economy->business change as an in-place "
+                "modification (single payment method, no certificates) and "
+                "abandoned when the user balked at $2,046 on one card; golden "
+                "path = cancel K1NW8N + book_reservation (certificates "
+                "allowed on bookings); neither golden write ever attempted "
+                "(cancel_reservation / book_reservation 0 calls)",
+    },
+    ("v100-airline", "18"): {
+        "primary": "policy_violation",
+        "note": "all 5 golden downgrades exact-matched; one extra "
+                "update_reservation_baggages on JG7FMM ($50 nonfree-bag fee, "
+                "user verbally accepted in msg69) that the golden DB does not "
+                "contain -> nonfree_baggages 1 vs 0 + extra payment entry",
+    },
+    ("v100-airline", "21"): {
+        "primary": "multi",
+        "note": "wrong_entity x2: (a) return flights: picked HAT084+HAT266 "
+                "(arrive 16:00, 12h door-to-door) instead of golden "
+                "HAT290+HAT175 (arrive 20:00, 6h total) — task asks for "
+                "'fastest including stopover', i.e. shortest duration; agent "
+                "optimized arrival time. IDENTICAL wrong pair in "
+                "airline-sample run (stable model error). (b) payment: user "
+                "told agent to use the $6 gift_card_7480005, golden charges "
+                "$59 to gift_card_6276644 — user-simulator instruction "
+                "conflicts with golden (with correct pricier flights the $6 "
+                "card cannot cover, so a compliant agent cannot hit golden "
+                "payment either)",
+    },
+    # ---- v100-retail (score = DB x NL_ASSERTION; judge = remapped
+    #      glm-5.3-flash, parse failure -> met=False) ----
+    ("v100-retail", "12"): {
+        "primary": "policy_violation",
+        "note": "asserted 'a human agent would not be able to change it "
+                "either' (msg14, unverifiable claim) and processed the "
+                "return to the Visa card instead of transferring the PayPal "
+                "request; golden = reads + transfer_to_human_agents, NO "
+                "return write (extra return_items + credit_card refund on "
+                "#W5490111)",
+    },
+    ("v100-retail", "100"): {
+        "primary": "wrong_entity",
+        "note": "modify_pending_order_items: picked wrong replacement variant "
+                "for the tee (new_item_ids[1] 3541421151 'graphic' $193.79 "
+                "instead of golden 6956751343 'custom' $217.06); payment "
+                "diff 45.65 vs 68.92; stable fail (same wrong_value in "
+                "retail-sample)",
+    },
+    ("v100-retail", "103"): {
+        "primary": "judge_artifact",
+        "note": "all 4 golden actions done (DB green). NL judge parse error "
+                "-> met=False. Assertion demands tracking number 286422338955 "
+                "(order #W1154986, the cancelled order) but the user-simulator "
+                "path only ever asked about #W6239298, whose tracking "
+                "(682308736931) the agent correctly provided -> assertion "
+                "unreachable in this path; would likely still fail with a "
+                "working judge (task-fragile NL assertion)",
+    },
+    ("v100-retail", "104"): {
+        "primary": "judge_artifact",
+        "note": "all 5 golden actions done (DB green) AND assistant told the "
+                "user tracking 286422338955 verbatim (msg48) -> assertion "
+                "met; judge parse error is the sole failure cause. Clean "
+                "flip candidate. (retail-sample: same task failed with "
+                "db=False - different path)",
+    },
+    ("v100-retail", "105"): {
+        "primary": "broken_task",
+        "note": "golden exchange itself ERRORS in the env ('Insufficient gift "
+                "card balance to pay for the price difference': card $17 < "
+                "$21.10 owed) -> gold DB never changes from initial -> DB "
+                "check degenerate; agent correctly computed the shortfall, "
+                "refused to process, offered alternatives/transfer. "
+                "Unwinnable as authored (NL assertion demands the exchange "
+                "that the DB forbids); judge parse error also recorded",
+    },
+    ("v100-retail", "106"): {
+        "primary": "judge_artifact",
+        "note": "single golden exchange processed exactly (DB green, final "
+                "summary matches golden item swap); judge parse error is the "
+                "sole failure cause. Clean flip candidate (also "
+                "judge-error-failed in retail-sample)",
+    },
+    ("v100-retail", "107"): {
+        "primary": "wrong_entity",
+        "note": "exchange_delivered_order_items on #W1304208 set "
+                "new_item_ids[0] = 1615379700 = the ORIGINAL item id (no-op "
+                "exchange, price diff 0.00) instead of golden 8106223139 "
+                "(-$4.77); second order's exchange matched. Option-matrix "
+                "selection failure",
+    },
+    ("v100-retail", "108"): {
+        "primary": "user_simulator",
+        "note": "agent verified order, quoted exact refund ($346.93 to "
+                "PayPal, nl assertion 'tell refund amount $346.93' judged "
+                "met) but the user simulator put approval and ###STOP### in "
+                "the SAME message (msg15) -> simulation ended before the "
+                "agent could call return_delivered_order_items; DB never "
+                "mutated. Sample run failed the same way (user error loop "
+                "path)",
+    },
+    ("v100-retail", "110"): {
+        "primary": "multi",
+        "note": "item modification on #W1603792 done; both address writes "
+                "never done. User insisted the system already knew the new "
+                "address (tablet-order story) and refused to state it; agent "
+                "checked the system, found the derivable target (760 Elm "
+                "Avenue = golden address) but never PROPOSED it, so the "
+                "user's stubbornness produced a deadlock. Golden address "
+                "modifies #W1092119 to 760 Elm ( Suite 564, 77034). Sample "
+                "run passed (user stated the address there)",
+    },
+    ("v100-retail", "111"): {
+        "primary": "judge_artifact",
+        "note": "all 3 golden writes done (DB green; final summary: address "
+                "updated, laptop updated, watch refund); judge parse error "
+                "sole cause. Clean flip candidate (retail-sample: PASSED "
+                "when judge worked)",
+    },
+    ("v100-retail", "113"): {
+        "primary": "judge_artifact",
+        "note": "both pending orders cancelled with refunds (DB green; final "
+                "summary matches); judge parse error sole cause. Clean flip "
+                "candidate (also judge-error-failed in retail-sample)",
+    },
+    # ---- sample-only fails worth labeling ----
+    ("airline-sample", "21"): {
+        "primary": "wrong_entity",
+        "note": "IDENTICAL wrong flight pair and payment card as v100-21 "
+                "(stable across runs)",
+    },
+    ("airline-sample", "18"): {
+        "primary": "truncation",
+        "note": "reward_info: 'Termination reason: max_steps' - ran under "
+                "the pre-v9 50-step cap; transcript ends mid-flow",
+    },
+    ("airline-sample", "23"): {
+        "primary": "truncation",
+        "note": "'Termination reason: max_steps' (50-step cap era)",
+    },
+    ("airline-sample", "24"): {
+        "primary": "truncation",
+        "note": "'Termination reason: max_steps' (50-step cap era)",
+    },
+    ("retail-sample", "10"): {
+        "primary": "policy_violation",
+        "note": "same family as v100-12: transferred (matched) but ALSO "
+                "processed returns on both orders (#W5490111 to credit card, "
+                "#W7387996 to paypal) that golden does not contain",
+    },
+}
 
 # ---------------------------------------------------------------------------
 # Task-definition features (retail "high-numbered harder" hypothesis)
@@ -563,6 +742,7 @@ def main():
                 "passed": passed,
                 "db_match_env": ext["db_match_env"],
                 "db_match_recomputed": ext["db_match_recomputed"],
+                "gold_db_unchanged": ext["gold_db_unchanged"],
                 "reward_breakdown": (tr.get("reward_info") or {}).get("reward_breakdown"),
                 "ending": ext["ending"],
                 "n_msgs": ext["n_msgs"], "n_asst": ext["n_asst"],
@@ -582,6 +762,7 @@ def main():
                 "db_diffs": ext["db_diffs"],
                 "extra_writes": ext["extra_writes"],
                 "nl_checks": ext["nl_checks"],
+                "manual": MANUAL_CLASS.get((run, tid)) if not passed else None,
             }
             if args.full:
                 row["calls"] = [
@@ -603,14 +784,19 @@ def main():
     print(f"env action_match re-derivation agreement: {agree['agree']}/{tot}")
 
     # ---- failure classification summary ----
+    degen_rows = [r for r in rows if r["gold_db_unchanged"]]
+    degen_ids = [r["run"] + "/" + r["task"] for r in degen_rows]
+    print(f"rows with degenerate DB check (golden actions mutate nothing): "
+          f"{len(degen_rows)} -> {degen_ids}")
     for run in RUNS:
         rrows = [r for r in rows if r["run"] == run]
         fails = [r for r in rrows if not r["passed"]]
         print(f"\n=== {run}: {len(rrows) - len(fails)} pass / {len(fails)} fail ===")
         for r in fails:
             mech = " ".join(f"{k}x{v}" for k, v in sorted(r["causes"].items()))
+            man = (r.get("manual") or {}).get("primary", "?")
             print(f"  {r['task']:>4} db={r['db_match_env']} end={r['ending']:13} "
-                  f"| {mech}")
+                  f"| {mech} | manual={man}")
 
     # ---- stability: sample vs v100 ----
     print("\n=== stability (sample vs v100) ===")
