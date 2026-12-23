@@ -94,6 +94,10 @@ MODES = ("perception", "perception_fewshot", "calc", "codemode")
 _CURRENT_RUN_ID = time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 MAX_ATTEMPTS = 3  # 1 initial try + 2 re-runs for invalid (infra) episodes
+# thinking-trap fix (AGENTS.md): 1024 let reasoning eat the output budget
+# -- 19% of pilot@1024 steps returned empty raw. All modes run at 4096 so
+# perception failures are attributable to the model itself.
+LLM_MAX_TOKENS = 4096
 
 # --- task configs ---------------------------------------------------------
 # symbols: glyph(s) the navigator routes to. Staircase exit is '>'; the
@@ -636,7 +640,7 @@ def _answer_of(action: dict) -> tuple[str, str | None]:
 
 
 def run_episode(task_id: str, mode: str, brain, *, max_steps: int, seed: int,
-                on_step=None) -> dict:
+                on_step=None, llm_max_tokens: int | None = None) -> dict:
     """One episode of one mode. Returns the episode record; per-step
     records are handed to on_step(record_dict) when given."""
     cfg = TASK_CONFIGS[task_id]
@@ -659,7 +663,8 @@ def run_episode(task_id: str, mode: str, brain, *, max_steps: int, seed: int,
             visited.add((r["x"], r["y"]))
             step_record = {"type": "step", "mode": mode, "task": task_id,
                            "ep": None, "seed": seed, "step": step,
-                           "phase": tracker.idx, "run_id": run_id}
+                           "phase": tracker.idx, "run_id": run_id,
+                           "max_tokens": llm_max_tokens}
             if mode == "calc":
                 nav_info = nav.update(obs["chars"], r["x"], r["y"],
                                       tracker.symbols)
@@ -799,6 +804,7 @@ def run_episode(task_id: str, mode: str, brain, *, max_steps: int, seed: int,
         "invalid": model_failed_steps > 0,
         "run_id": run_id,
         "max_steps": max_steps,
+        "max_tokens": llm_max_tokens,
     }
 
 
@@ -868,8 +874,12 @@ def main() -> None:
         when infrastructure failures (model_failed) invalidate it."""
         for attempt in range(MAX_ATTEMPTS):
             if args.brain == "llm":
-                # fresh brain per attempt, same usage as run_experiment.py
-                mode_brain = LLMBrain(temperature=0.0, max_tokens=1024)
+                # fresh brain per attempt, same usage as run_experiment.py.
+                # 4096: 1024 hit the AGENTS.md thinking trap -- reasoning
+                # ate the output budget and 19% of pilot@1024 steps came
+                # back with empty raw (model_error no_final_answer:echo),
+                # which makes perception failures unattributable.
+                mode_brain = LLMBrain(temperature=0.0, max_tokens=4096)
             else:
                 policy = SCRIPTED_POLICIES.get(task_id, passive_script_rules)
                 mode_brain = ScriptedBrain(policy())
@@ -881,7 +891,10 @@ def main() -> None:
 
             rec = run_episode(task_id, mode, mode_brain,
                               max_steps=args.max_steps,
-                              seed=seed, on_step=on_step)
+                              seed=seed, on_step=on_step,
+                              llm_max_tokens=(LLM_MAX_TOKENS
+                                              if args.brain == "llm"
+                                              else None))
             rec["ep"] = ep
             rec["attempt"] = attempt
             rec["attempt_tag"] = attempt_tag
