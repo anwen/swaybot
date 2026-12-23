@@ -72,6 +72,11 @@ WRAPPER_NAMES = {
     "call_discoverable_user_tool",
 }
 NAME_KEYS = {"agent_tool_name", "discoverable_tool_name"}
+ENTITY_KEYS = {
+    "account_id", "card_id", "transaction_id", "user_id",
+    "credit_card_account_id", "source_account_id", "destination_account_id",
+    "debit_card_id", "referral_id",
+}
 ERROR_SIGS = [
     ("user_tool_not_given", re.compile(r"Tool '(.+?)' has not been given to you by the agent")),
     ("agent_tool_not_unlocked", re.compile(r"Tool '(.+?)' has not been unlocked")),
@@ -259,13 +264,23 @@ def extract(transcript: dict, tdef) -> dict:
     for a in (tdef.evaluation_criteria.actions or []):
         aj = json.loads(a.model_dump_json())
         want_role = "user" if aj["requestor"] == "user" else "assistant"
-        cands = []
+        all_cands = []
         for c in calls:
             if c["role"] != want_role:
                 continue
             if tc_name(c) != aj["name"]:
                 continue
-            cands.append(c)
+            all_cands.append(c)
+        cands = list(all_cands)
+        # for wrapper-encoded goldens, prefer diffing against calls of the
+        # same inner tool (the interesting comparison) when one exists
+        exp_args0 = aj.get("arguments") or {}
+        inner_t = exp_args0.get("agent_tool_name") or exp_args0.get("discoverable_tool_name")
+        if inner_t and aj["name"] in ("call_discoverable_agent_tool",
+                                      "call_discoverable_user_tool"):
+            same_inner = [c for c in cands if c["tool"] == inner_t]
+            if same_inner:
+                cands = same_inner
         # user-simulator ###TRANSFER### acts as a request_human_agent_transfer
         # pseudo-call with no args (tau2 records it as a matched transfer)
         if (aj["name"] == "request_human_agent_transfer" and want_role == "user"
@@ -288,7 +303,7 @@ def extract(transcript: dict, tdef) -> dict:
         cmp_args = aj.get("compare_args")
         my_match = any(env_match(aj["name"], aj.get("arguments") or {},
                                  tc_name(c), c["raw_args"],
-                                 compare_args=cmp_args) for c in cands)
+                                 compare_args=cmp_args) for c in all_cands)
         actions.append({
             "action_id": aj["action_id"], "requestor": aj["requestor"],
             "tool": aj["name"], "expected_args": aj.get("arguments") or {},
@@ -299,7 +314,7 @@ def extract(transcript: dict, tdef) -> dict:
             "attempt_ok": bool(best and best["status"] == "ok"),
             "attempt_error": best["error_kind"] if best else None,
             "args_diff": diff,
-            "n_attempts": len(cands),
+            "n_attempts": len(all_cands),
         })
 
     return {
@@ -352,31 +367,58 @@ def classify(ext: dict) -> dict:
         matched = a["action_match"] or a["my_match"]
         if matched:
             continue
+        # inner tool target for wrapper-encoded golden actions
+        exp = a["expected_args"] or {}
+        inner_target = exp.get("agent_tool_name") or exp.get("discoverable_tool_name")
+        inner_called = False
+        if inner_target:
+            want_role = "user" if a["requestor"] == "user" else "assistant"
+            pool = ext["agent_called_inner"] if want_role == "assistant" else ext["user_called"]
+            inner_called = any(c["tool"] == inner_target for c in pool)
         if not a["attempted"]:
             sub = "never_attempted"
-            if a["tool"] in ext["unlocked"] or a["tool"] == "call_discoverable_agent_tool":
-                # golden real tool that was unlocked but never called
-                if a["tool"] in ext["unlocked"]:
-                    sub = "unlocked_not_called"
-            if a["requestor"] == "user" and a["tool"] != "call_discoverable_user_tool" \
+            if inner_target and not inner_called:
+                sub = "wrapper_tool_never_called"  # wrapper used, wrong inner tool
+            elif inner_target and inner_called:
+                sub = "inner_called_args_never_exact"
+            elif a["tool"] in ext["unlocked"]:
+                sub = "unlocked_not_called"
+            elif a["requestor"] == "user" and a["tool"] != "call_discoverable_user_tool" \
                     and a["tool"] in ext["given"]:
                 sub = "given_not_called"
             b.append({"action_id": a["action_id"], "tool": a["tool"],
                       "requestor": a["requestor"], "tool_type": a["tool_type"],
                       "subtype": sub})
         elif not a["attempt_ok"]:
+            sub = f"attempt_error:{a['attempt_error']}"
             b.append({"action_id": a["action_id"], "tool": a["tool"],
                       "requestor": a["requestor"], "tool_type": a["tool_type"],
-                      "subtype": f"attempt_error:{a['attempt_error']}"})
+                      "subtype": sub})
         else:
             d = a["args_diff"] or {}
-            if any(w["key"] in NAME_KEYS and w["key"] in (a["expected_args"] or {})
-                   and w["expected"] != w["actual"] for w in d["wrong"]):
-                sub = "wrong_tool_selected"
+            name_wrong = any(w["key"] in NAME_KEYS and w["key"] in exp
+                             and w["expected"] != w["actual"] for w in d["wrong"])
+            if name_wrong and not inner_called:
+                sub = "wrong_tool_selected"  # wrapper used for a different tool
+            elif name_wrong and inner_called:
+                sub = "right_tool_called_name_field_off"
             elif not d["wrong"] and d["extra"]:
                 sub = "extra_args_only"
             elif d["wrong"]:
                 sub = "wrong_value"
+                # look inside wrapper 'arguments' strings: which field differs?
+                val_diff = next((w for w in d["wrong"] if w["key"] == "arguments"), None)
+                if val_diff:
+                    ea, aa = as_dict(val_diff["expected"]), as_dict(val_diff["actual"])
+                    inner = args_diff(ea, aa)
+                    if any(w["key"] in ENTITY_KEYS for w in inner["wrong"]) \
+                            or any(m["key"] in ENTITY_KEYS for m in inner["missing"]):
+                        sub = "wrong_entity"
+                    elif any(w["key"] in ("card_type", "account_type", "reason",
+                                          "credit_type", "dispute_reason")
+                             for w in inner["wrong"] + inner["missing"]):
+                        sub = "wrong_product_or_reason"
+                    d = {"wrapper_inner_diff": inner}
             else:
                 sub = "other_diff"
             c.append({"action_id": a["action_id"], "tool": a["tool"],
