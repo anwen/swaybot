@@ -12,3 +12,6 @@ tau3_results/
 score/
 data/
 swaybot/non_live/
+
+# agent worktrees (local only)
+.worktrees/
