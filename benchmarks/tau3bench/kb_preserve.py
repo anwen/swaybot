@@ -6,8 +6,8 @@ document's body at its first line-initial ``N.`` numbered line (procedure
 documents lose everything after step 1 — including the discoverable tool
 names they exist to teach), and the 60k-char context trim evicts early KB
 results in long sessions. Retrieval itself is not the bottleneck: across the
-97 official-run tasks there was not a single task where the agent failed to
-search or whose queries missed the naming document.
+official 97-task run not a single failing task failed to search, and not a
+single query missed the naming document.
 
 This module implements four independent, default-OFF switches that preserve
 that information. They are INFORMATIONAL: they surface tool names that a
