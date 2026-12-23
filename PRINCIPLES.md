@@ -20,6 +20,10 @@
 - **可验证** —— 行为变化必须带回归测试（如提示词缓存前缀不变量、guard 触发）；基准分数是最终的事实源。
 - **可复现** —— 评测确定性优先；同一任务可用脚本化模型重放，真实运行按 run log / session JSONL 归档。
 
+## 核心规模预算：把"小"机械化
+
+"小"由 `scripts/core_budget.py` 守住：用 AST 算出 `python -m swaybot --brain echo`（默认工具注册表）实际加载的模块闭包，作为核心的机械定义——入口/循环/事件流/权限/记忆与反思等成长原语在核心，LLM 之外的自演化层、API 服务层（bus/session/events/api/goals）、metrics 等只在部分配置下加载的都是可选层。天花板存在 `scripts/core_budget.json`（文件数 / SLOC / def 数），超线即测试失败；涨核心 = 改 `scripts/core_budget.py` 的 CORE/OPTIONAL 判定表 + 抬天花板，都要在提交里说明理由。核心缩水超过 slack（10%）也失败：删代码之后必须把天花板降下来（`python scripts/core_budget.py --update` 按当前值重写）——删代码与改天花板同等级。零必需运行时依赖同票检查：`pyproject.toml` 的 `project.dependencies` 必须为空。
+
 ## 改动前的问题清单
 
 1. 这会让核心变大吗？能否放在核心之外达到同样效果？
