@@ -1,0 +1,113 @@
+offline verification: scripted brain, calc mode, no LLM API
+run: $PY verify_calc_offline.py
+
+[MiniHack-Wield-Fixed-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'w'                          nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Wield-Fixed-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'w'                          nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Wield-Fixed-v0 ep2 seed1002] WIN  steps=5 reward=0.99 parse_fail=2 fallback=2
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'pickup'                     nav=on_target
+    step 3: 'w'                          nav=on_target
+    step 4: 'f'                          nav=on_target
+
+[MiniHack-Eat-v0 ep0 seed1000] WIN  steps=5 reward=0.99 parse_fail=3 fallback=3
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+    step 3: 'eat'                        nav=on_target
+    step 4: 'y'                          nav=on_target
+
+[MiniHack-Eat-v0 ep1 seed1001] WIN  steps=5 reward=0.99 parse_fail=3 fallback=3
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+    step 3: 'eat'                        nav=on_target
+    step 4: 'y'                          nav=on_target
+
+[MiniHack-Corridor-R2-v0 ep0 seed1000] WIN  steps=3 reward=1.0 parse_fail=3 fallback=3
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-Corridor-R2-v0 ep1 seed1001] WIN  steps=3 reward=1.0 parse_fail=3 fallback=3
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-Room-5x5-v0 ep0 seed1000] WIN  steps=4 reward=1.0 parse_fail=4 fallback=4
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+    step 3: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-Room-5x5-v0 ep1 seed1001] WIN  steps=4 reward=1.0 parse_fail=4 fallback=4
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+    step 3: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-MazeWalk-Mapped-9x9-v0 ep0 seed1000] WIN  steps=7 reward=1.0 parse_fail=7 fallback=7
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+    step 3: 'fallback:nav'               nav=found -> nav fallback
+    step 4: 'fallback:nav'               nav=found -> nav fallback
+    step 5: 'fallback:nav'               nav=found -> nav fallback
+    step 6: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-MazeWalk-Mapped-9x9-v0 ep1 seed1001] WIN  steps=3 reward=1.0 parse_fail=3 fallback=3
+    step 0: 'fallback:nav'               nav=found -> nav fallback
+    step 1: 'fallback:nav'               nav=found -> nav fallback
+    step 2: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-MazeWalk-9x9-v0 ep0 seed1000] WIN  steps=28 reward=1.0 parse_fail=28 fallback=28
+    step 0: 'fallback:nav'               nav=explore -> nav fallback
+    step 1: 'fallback:nav'               nav=explore -> nav fallback
+    step 2: 'fallback:nav'               nav=explore -> nav fallback
+    step 3: 'fallback:nav'               nav=explore -> nav fallback
+    step 4: 'fallback:nav'               nav=explore -> nav fallback
+    step 5: 'fallback:nav'               nav=explore -> nav fallback
+    step 6: 'fallback:nav'               nav=explore -> nav fallback
+    step 7: 'fallback:nav'               nav=explore -> nav fallback
+    step 8: 'fallback:nav'               nav=explore -> nav fallback
+    step 9: 'fallback:nav'               nav=explore -> nav fallback
+    step10: 'fallback:nav'               nav=explore -> nav fallback
+    step11: 'fallback:nav'               nav=explore -> nav fallback
+    step12: 'fallback:nav'               nav=explore -> nav fallback
+    step13: 'fallback:nav'               nav=explore -> nav fallback
+    step14: 'fallback:nav'               nav=explore -> nav fallback
+    step15: 'fallback:nav'               nav=explore -> nav fallback
+    step16: 'fallback:nav'               nav=explore -> nav fallback
+    step17: 'fallback:nav'               nav=explore -> nav fallback
+    step18: 'fallback:nav'               nav=explore -> nav fallback
+    step19: 'fallback:nav'               nav=explore -> nav fallback
+    step20: 'fallback:nav'               nav=explore -> nav fallback
+    step21: 'fallback:nav'               nav=explore -> nav fallback
+    step22: 'fallback:nav'               nav=explore -> nav fallback
+    step23: 'fallback:nav'               nav=explore -> nav fallback
+    step24: 'fallback:nav'               nav=explore -> nav fallback
+    step25: 'fallback:nav'               nav=explore -> nav fallback
+    step26: 'fallback:nav'               nav=found -> nav fallback
+    step27: 'fallback:nav'               nav=found -> nav fallback
+
+[MiniHack-MazeWalk-9x9-v0 ep1 seed1001] WIN  steps=6 reward=1.0 parse_fail=6 fallback=6
+    step 0: 'fallback:nav'               nav=explore -> nav fallback
+    step 1: 'fallback:nav'               nav=explore -> nav fallback
+    step 2: 'fallback:nav'               nav=explore -> nav fallback
+    step 3: 'fallback:nav'               nav=found -> nav fallback
+    step 4: 'fallback:nav'               nav=found -> nav fallback
+    step 5: 'fallback:nav'               nav=found -> nav fallback
+
+RESULT: ALL WINS

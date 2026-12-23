@@ -1,0 +1,15 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+MiniHack-Wield-Fixed-v0: reached 8/8 avg_steps=2.0 blocked_events=0 explore_steps=0 whys=-
+MiniHack-Eat-v0: reached 8/8 avg_steps=2.9 blocked_events=0 explore_steps=0 whys=-
+MiniHack-Corridor-R2-v0: reached 5/8 avg_steps=6.8 blocked_events=0 explore_steps=45 whys={'nav:no_target': 3}
+MiniHack-Room-5x5-v0: reached 8/8 avg_steps=4.0 blocked_events=0 explore_steps=0 whys=-
+MiniHack-Room-Trap-5x5-v0: reached 8/8 avg_steps=2.4 blocked_events=0 explore_steps=0 whys=-
+MiniHack-MazeWalk-Mapped-9x9-v0: reached 8/8 avg_steps=5.8 blocked_events=0 explore_steps=0 whys=-
+MiniHack-MazeWalk-9x9-v0: reached 8/8 avg_steps=19.5 blocked_events=0 explore_steps=137 whys=-
+MiniHack-River-Narrow-v0: reached 0/8  blocked_events=3 explore_steps=359 whys={'nav:no_target': 8}
+    seed=1002: ['step4:(40,13)']
+    seed=1007: ['step4:(37,13)', 'step16:(43,7)']
+MiniHack-Sink-Fixed-v0: reached 0/8  blocked_events=0 explore_steps=128 whys={'nav:no_target': 8}
+MiniHack-KeyRoom-Fixed-S5-v0: reached 0/8  blocked_events=0 explore_steps=12 whys={'nav:no_target': 8}
+MiniHack-ClosedDoor-v0: reached 0/8  blocked_events=0 explore_steps=52 whys={'nav:no_target': 8}
