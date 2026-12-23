@@ -46,6 +46,7 @@ from .call_guard import (
     enabled_switches,
     record_guard_event,
 )
+from . import kb_preserve
 
 try:
     from tau2.agent.base_agent import HalfDuplexAgent
@@ -252,6 +253,11 @@ class SwayBotState:
     # get_init_state only when SWAYBOT_TAU3_CALL_GUARD enables a switch.
     # Default: None — the official stack runs with zero guard intervention.
     guard: SessionGuard | None = None
+    # kb_preserve 'persist' switch: discoverable tool names seen in RAW KB
+    # results across the episode (tool -> first document title). Empty unless
+    # SWAYBOT_TAU3_KB_PRESERVE enables 'persist'; rendered into behavior
+    # guidance so the names survive context eviction.
+    kb_tools_seen: dict[str, str] = field(default_factory=dict)
 
 
 class SwayBotHalfDuplexAgent(HalfDuplexAgent):
@@ -413,7 +419,7 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             tool_name = self._tool_name_for_call_id(call_id, conversation_messages)
             content = extract_message_content(message)
             if _is_kb_search(tool_name) and isinstance(content, str):
-                content = self._summarize_kb_search(content)
+                content = self._summarize_kb_search_switched(content)
             else:
                 content = summarize_tool_content(tool_name, content)
             # tau2 marks failed tool calls with ``error=True``, but that flag is
@@ -800,6 +806,35 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             note = f"\n\n[showing all {total} KB results]"
         return "\n\n".join(kept) + note
 
+    def _summarize_kb_search_switched(self, content: str) -> str:
+        """Summarize a KB result, honoring kb_preserve's summ/procedure switches.
+
+        Default (SWAYBOT_TAU3_KB_PRESERVE unset/empty): the official
+        _summarize_kb_search, byte-identical. With 'summ'/'procedure' on,
+        kb_preserve.summarize_kb_search re-derives the summary from the raw
+        text — appending per-document tool-name lines and/or keeping
+        procedure documents whole — and the interventions are counted.
+        """
+        switches = kb_preserve.enabled_switches()
+        if not ({"summ", "procedure"} & switches):
+            return self._summarize_kb_search(content)
+        text, counts = kb_preserve.summarize_kb_search(
+            content,
+            summ="summ" in switches,
+            procedure="procedure" in switches,
+        )
+        if counts.get("annotated"):
+            kb_preserve.record_kb_event(
+                _CURRENT_TASK_ID, "summ", action="annotate",
+                weight=counts["annotated"], chars=len(content),
+            )
+        if counts.get("preserved"):
+            kb_preserve.record_kb_event(
+                _CURRENT_TASK_ID, "procedure", action="preserve",
+                weight=counts["preserved"], chars=len(content),
+            )
+        return text
+
     @staticmethod
     def _trim_messages_for_context(messages: list[dict]) -> list[dict]:
         """Drop old messages so the prompt stays within a rough token budget.
@@ -910,6 +945,38 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         else:
             guard.observe(extract_message_content(message))
 
+    def _kb_raw_results(
+        self,
+        message: UserMessage | ToolMessage | MultiToolMessage,
+        state: SwayBotState,
+    ) -> list[str]:
+        """Raw (un-summarized) contents of the KB tool results in *message*.
+
+        Error results are skipped: their text is not a retrieval result.
+        Used by kb_preserve's 'persist' / 'hints' switches, which must scan
+        the raw text so they inherit neither the summarizer's numbered-line
+        cut nor context eviction.
+        """
+        contents: list[str] = []
+        if isinstance(message, MultiToolMessage):
+            pairs = [(tm, getattr(tm, "error", False)) for tm in message.tool_messages]
+        elif isinstance(message, ToolMessage):
+            pairs = [(message, getattr(message, "error", False))]
+        else:
+            return contents
+        for tm, is_error in pairs:
+            if is_error:
+                continue
+            tool_name = self._tool_name_for_call_id(
+                getattr(tm, "id", "") or "", state.messages
+            )
+            if not _is_kb_search(tool_name):
+                continue
+            content = extract_message_content(tm)
+            if isinstance(content, str) and content:
+                contents.append(content)
+        return contents
+
     # ------------------------------------------------------------------
     # HalfDuplexAgent interface
     # ------------------------------------------------------------------
@@ -969,7 +1036,38 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
                     break
             if last_tool_content:
                 state.last_kb_content = last_tool_content
-                self._collect_protocol_hints(last_tool_content, state)
+                # kb_preserve 'hints': collect the protocol hints from the RAW
+                # KB text so the summarizer cut and context eviction cannot
+                # hide the tool handoff language. Default (switch off): scan
+                # the summarized text exactly as the official stack does.
+                kb_switches = kb_preserve.enabled_switches()
+                raw_results = (
+                    self._kb_raw_results(message, state)
+                    if "hints" in kb_switches or "persist" in kb_switches
+                    else []
+                )
+                if "hints" in kb_switches and raw_results:
+                    before = len(state.protocol_hints)
+                    for raw in raw_results:
+                        self._collect_protocol_hints(raw, state)
+                    added = len(state.protocol_hints) - before
+                    if added:
+                        kb_preserve.record_kb_event(
+                            _CURRENT_TASK_ID, "hints", action="queue", weight=added
+                        )
+                else:
+                    self._collect_protocol_hints(last_tool_content, state)
+                # kb_preserve 'persist': track discoverable tool names seen in
+                # raw results so they can be re-surfaced in guidance after the
+                # result messages themselves are evicted.
+                if "persist" in kb_switches:
+                    for raw in raw_results:
+                        added = kb_preserve.accumulate_tools(state.kb_tools_seen, raw)
+                        if added:
+                            kb_preserve.record_kb_event(
+                                _CURRENT_TASK_ID, "persist", action="track",
+                                weight=added,
+                            )
             if state.kb_search_count >= _MAX_KB_SEARCH_CALLS:
                 state.kb_exhausted = True
 
@@ -1019,6 +1117,17 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             state.protocol_hints = still_pending
             if texts:
                 behavior_guidance = behavior_guidance + "\n\n" + "\n".join(texts)
+        # kb_preserve 'persist': stable, sorted, bounded block of discoverable
+        # tool names seen in raw KB results — informational only. Unlike the
+        # protocol hints it has no satisfaction/cap lifecycle: its whole point
+        # is to stay visible after early KB results are evicted.
+        if state.kb_tools_seen and "persist" in kb_preserve.enabled_switches():
+            block = (
+                _prompt_text("kb_tools_block")
+                + "\n"
+                + kb_preserve.render_tools_block(state.kb_tools_seen)
+            )
+            behavior_guidance = behavior_guidance + "\n\n" + block
         if state.force_final:
             behavior_guidance = (
                 behavior_guidance

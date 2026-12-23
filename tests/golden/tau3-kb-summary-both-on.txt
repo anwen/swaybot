@@ -1,0 +1,24 @@
+Internal: Filing a Credit Card Transaction Dispute
+## Dispute Process
+
+1. Verify the transaction appears in the customer's transaction history.
+2. Unlock the internal dispute tool before calling it.
+   The tool must be unlocked with unlock_discoverable_agent_tool before use.
+3. File the dispute with the transaction id and a reason code.
+
+### Tool Arguments
+
+- transaction_id (string): the disputed transaction
+- reason (string): why the customer disputes the charge
+
+Use file_credit_card_transaction_dispute_4829 for credit card transactions.
+For debit card transactions use file_debit_card_transaction_dispute_6281
+instead. To read back the last four digits, provide the customer with this tool: `get_card_last_4_digits(...)`.
+Tools named in this document: file_credit_card_transaction_dispute_4829, file_debit_card_transaction_dispute_6281, get_card_last_4_digits
+
+Platinum Card Benefits
+The Platinum Card includes travel insurance and purchase
+protection. Annual fee is $0.00 the first year. Cash back on all purchases:
+1.0%. This document has no numbered steps.
+
+[showing all 2 KB results]

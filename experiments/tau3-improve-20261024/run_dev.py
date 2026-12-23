@@ -30,6 +30,12 @@ Call guard (default off): set SWAYBOT_TAU3_CALL_GUARD=ids,names,give (or
 "all") to enable the deterministic guard; each row records the per-switch
 intervention counts under "guard_counts" (blocks for ids/names, argument
 strips for give).
+
+KB preserve (default off): set SWAYBOT_TAU3_KB_PRESERVE=summ,procedure,
+persist,hints (or "all") to enable the KB information-preservation switches
+(benchmarks/tau3bench/kb_preserve.py); interventions surface under
+"kb_preserve_counts" (documents annotated / preserved, tools tracked, raw
+hints queued).
 """
 
 from __future__ import annotations
@@ -70,6 +76,7 @@ def _setup(domain: str, retrieval: str | None):
     from benchmarks.tau3bench.adapter import set_current_task, take_model_failures
     from benchmarks.tau3bench.call_guard import take_guard_counts
     from benchmarks.tau3bench.judge import take_judge_failures
+    from benchmarks.tau3bench.kb_preserve import take_kb_preserve_counts
     from tau2.data_model.simulation import TextRunConfig
     from tau2.run import get_tasks, run_single_task
 
@@ -91,7 +98,8 @@ def _setup(domain: str, retrieval: str | None):
 
     tasks = {t.id: t for t in get_tasks(domain)}
     return (make_config, run_single_task, tasks, set_current_task,
-            take_model_failures, take_guard_counts, take_judge_failures)
+            take_model_failures, take_guard_counts, take_judge_failures,
+            take_kb_preserve_counts)
 
 
 def _dump_reward_info(info) -> dict:
@@ -132,6 +140,7 @@ def result_row(
     model_failures: int = 0,
     judge_failures: int = 0,
     guard_counts: dict[str, int] | None = None,
+    kb_preserve_counts: dict[str, int] | None = None,
     error: str | None = None,
 ) -> dict:
     """Build one results-jsonl row.
@@ -148,6 +157,8 @@ def result_row(
     ``guard_counts`` records the call-guard interventions for the episode
     (switch -> count); it is added to the row only when non-empty, so
     guard-off runs keep the exact row shape of the official stack.
+    ``kb_preserve_counts`` records the kb-preserve interventions the same
+    way (annotated / preserved docs, tools tracked, hints queued).
     ``judge_failures`` likewise is written only when nonzero.
     """
     row = {
@@ -161,6 +172,8 @@ def result_row(
         row["judge_failures"] = judge_failures
     if guard_counts:
         row["guard_counts"] = dict(guard_counts)
+    if kb_preserve_counts:
+        row["kb_preserve_counts"] = dict(kb_preserve_counts)
     if error:
         row["error"] = error
     return row
@@ -206,9 +219,8 @@ def main() -> None:
 
     retrieval = None if args.retrieval == "none" else args.retrieval
     (make_config, run_single_task, tasks, set_current_task,
-     take_model_failures, take_guard_counts, take_judge_failures) = _setup(
-        args.domain, retrieval
-    )
+     take_model_failures, take_guard_counts, take_judge_failures,
+     take_kb_preserve_counts) = _setup(args.domain, retrieval)
 
     ids = list(args.tasks)
     if args.tasks_file:
@@ -240,6 +252,7 @@ def main() -> None:
             model_failures = take_model_failures(tid)
             judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
+            kb_counts = take_kb_preserve_counts(tid)
             dump = {
                 "task": tid,
                 "reward": reward,
@@ -254,7 +267,8 @@ def main() -> None:
             row = result_row(task=tid, reward=reward, seconds=seconds,
                              model_failures=model_failures,
                              judge_failures=judge_failures,
-                             guard_counts=guard_counts)
+                             guard_counts=guard_counts,
+                             kb_preserve_counts=kb_counts)
         except Exception as exc:  # noqa: BLE001
             print(f"[{args.label}] {tid}: ERROR {type(exc).__name__}: {exc}", flush=True)
             reward = 0.0
@@ -262,6 +276,7 @@ def main() -> None:
             model_failures = take_model_failures(tid)
             judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
+            kb_counts = take_kb_preserve_counts(tid)
             dump = {
                 "task": tid,
                 "reward": 0.0,
@@ -277,6 +292,7 @@ def main() -> None:
                              model_failures=model_failures,
                              judge_failures=judge_failures,
                              guard_counts=guard_counts,
+                             kb_preserve_counts=kb_counts,
                              error=f"{type(exc).__name__}: {exc}")
         (tdir / f"{tid}.json").write_text(
             json.dumps(dump, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -293,10 +309,11 @@ def main() -> None:
         guard_note = (
             f" guard={guard_counts}" if any(guard_counts.values()) else ""
         )
+        kb_note = f" kb={kb_counts}" if any(kb_counts.values()) else ""
         print(f"[{args.label}] {tid}: reward={reward:.2f} "
               f"({dump['seconds']}s, model_failures={model_failures}, "
               f"judge_failures={judge_failures})"
-              f"{guard_note}{invalid_note}",
+              f"{guard_note}{kb_note}{invalid_note}",
               flush=True)
 
     s = summarize(rows)

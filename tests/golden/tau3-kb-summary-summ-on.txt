@@ -1,0 +1,16 @@
+Internal: Filing a Credit Card Transaction Dispute
+## Dispute Process
+Tools named in this document: file_credit_card_transaction_dispute_4829, file_debit_card_transaction_dispute_6281, get_card_last_4_digits
+
+Verify the transaction appears in the customer's transaction history.
+
+Unlock the internal dispute tool before calling it.
+
+File the dispute with the transaction id and a reason code.
+
+Platinum Card Benefits
+The Platinum Card includes travel insurance and purchase
+protection. Annual fee is $0.00 the first year. Cash back on all purchases:
+1.0%. This document has no numbered steps.
+
+[showing all 5 KB results]
