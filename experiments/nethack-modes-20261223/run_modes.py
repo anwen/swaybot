@@ -917,11 +917,11 @@ def main() -> None:
                 print(f"[skip] no TASK_CONFIGS entry for {task_id}")
                 continue
             for ep in range(episodes_per_task[task_id]):
-                key = (mode, task_id, ep)
+                seed = base_seeds[task_id] + ep
+                key = (mode, task_id, ep, seed)
                 if key in done_keys:
                     print(f"[resume] {key} already recorded, skip", flush=True)
                     continue
-                seed = base_seeds[task_id] + ep
                 t0 = time.monotonic()
                 rec = run_with_retries(task_id, mode, seed, ep, _CURRENT_RUN_ID)
                 write_jsonl(results_path, rec)
