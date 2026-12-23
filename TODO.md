@@ -2,6 +2,32 @@
 
 按优先级排序的后续改进项。完成一项后更新状态，并持续分析下一步最值得做的事。
 
+## 当前状态与下一步（2026-12）
+
+> 本节从 BENCHES.md 与各实验 REPORT 的结论推导；下方各节按时间累积保留，是历史记录。
+
+**已被负结果关闭的方向**（不要再试同款方案；证据见 BENCHES.md 对应行）：
+
+- 知识/记忆注入：tau3 held-out 20 题 **0/20** 翻转——教训已随 v2-v7 蒸馏进静态指导，运行时注入只留给新领域冷启动；NetHack MazeExplore 上记忆与知识均无效（Room 上经验注入有效，1/4→4/4）。
+- 推理预算：`SWAYBOT_THINKING` 显式开启 **0/20** 翻转，20 题均值耗时 **1.34×**（逐题比值中位 1.30）——三杠杆（知识/步数/推理）在 glm-5.3 族上全部关闭，栈饱和。
+- harness 强制机制（v6 声明守卫/长 hint/断路器）：**0/39** 翻转，已回滚。
+- 跨局地图记忆、局内 visited 注入：均无效——地图每局随机，跨局累积无意义；瓶颈是迷宫规模 vs 步数预算，不是撞墙循环。
+- codemode（模型每步自写代码）：对 glm-5.3-flash 不可靠（>50% 代码无 print/报错）。注意 BENCHES 的可复现性注记：2026-10-31 消融的三种模式原始脚本未入库，引用须注明"不可复现"；可复现 runner 已由 `experiments/nethack-modes-20261223/` 交付（A 阶段：代码 + 离线验证完成，未调 LLM），B 阶段 LLM 实测待放行。
+
+**栈的当前定位**：tau3 banking_knowledge 单次 **0.165**（16/97，v7 栈 + 100 步，正式口径），单次噪声带 ±2-3 题；0.196 是跨次折算值。81 败的主导机制是"所需工具/动作从未建立"（58/81 涉及，33 题无任何参数错误），集中在长任务——见 `experiments/tau3-improve-20261024/CENSUS.md`。剩余失败是模型执行能力缺口，不是 harness/知识缺口。
+
+**开放方向（启动任何新实验前先问用户）**：
+
+- RSI 增益演示：tau3 已无 headroom 域；复活条件 = 更强模型档位或更难基准（CAMPAIGN.md 未竟事项）。
+- scaffold 并行工具调用：唯一未试的 harness 杠杆（预期收益受限于失败本质是参数精度而非步数）。
+- 曾讨论、未授权启动：更强模型档重测 codemode；为 LifeRunner/RSI 找 headroom 更大的模型档或更难基准；MiniHack 机制族完整统计（现有普查是 16 族、PASS 3 的下界估计）；hardcalc 分工推广到 tau3 多卡对账。
+
+**待用户决定（2026-12 核心审计产出）**：
+
+- `swaybot/metrics.py`（113 行，可插拔指标层）：swaybot 内部无任何挂载点，唯一消费者是 `tests/test_metrics.py`；删除需用户决定。
+- `swaybot/goals/`（46+377+290 = 713 行）+ `api.py` 的 5 个 `/v1/goals` 端点：模块自述"实验性扩展层"，唯一活消费者是 goals API（agent 循环/CLI/explorer/benchmarks 均不依赖）；删除需用户决定。
+- 文本模式（`SWAYBOT_FORCE_TEXT_MODE` + `system.j2` + `parsing.py` 回退层）的移除条件按 PRINCIPLES.md 已满足（2026-12 核心审计：1021 个证据文件里 `model.text_mode_fallback` 事件零触发、278 条逐调用记录无回退签名）；删除待排期。
+
 ## P0 — 立刻提升稳定性
 
 ### [x] 给 LLM 大脑发送工具签名描述
@@ -134,6 +160,7 @@
 - **方案**：参考 smolagents `CodeAgent`，让 LLM 生成 Python 代码块，在受限的 `LocalPythonExecutor` 中执行；默认关闭，通过 `--code-agent` 开启。
 - **文件**：新增 `swaybot/code_agent.py`、`swaybot/local_python_executor.py`、`swaybot/prompts/code_agent.j2`
 - **验收**：开启后 Agent 能用代码一次组合多个工具，且危险操作被沙箱拦截。
+- **状态（2026-12 核对）**：仍未实现（仓库无 `code_agent.py` / `local_python_executor.py`）。部分替代已存在：`CommandGuard` 三档让 danger 模式可直接跑解释器（2026-10-22 完成，八皇后 3 步收工，见下方"沙箱执行策略"条目）。模型每步自写代码（codemode）在 NetHack Wield 消融中对 glm-5.3-flash 不可靠（>50% 代码无 print/报错，BENCHES 2026-10-31 行——引用须带"不可复现"注记，原始脚本未入库；可复现 runner 见 `experiments/nethack-modes-20261223/`，LLM 实测待放行）。留给更强模型档重测。
 
 ## P5 — 长期进化方向
 
@@ -143,12 +170,14 @@
 - **文件**：`swaybot/memory.py`
 - **验收**：语义相关但用词不同的记忆能被召回。
 - **备注**：当前关键词检索已覆盖主要场景，embedding 属于锦上添花；待多模型 backend 抽象和 CodeAgent 等更核心能力稳定后再考虑。
+- **状态（2026-12 核对）**：仍未实现——`memory.py` 检索保持 stdlib 关键词匹配（`query_relevant`），代码注释明示"embeddings can be swapped in later"，无任何 embedding 依赖。优先级降低的备注不变。
 
-### [ ] 主动搜索外部信息
+### [x] 主动搜索外部信息
 - **问题**：Agent 只能依赖已有记忆和内置工具，无法主动搜索互联网、本地文件或 API 获取新证据，难以满足 SOUL.md 中“主动探索世界、搜索材料”的要求。
 - **方案**：新增通用 `search` 工具族（如 `web_search`、`file_search`、`api_search`）或 MCP/搜索工具接口；`Explorer` 在生成假设时、`Reflector` 在验证假设时均可自动调用。
 - **文件**：`swaybot/tools/__init__.py`（新增工具）、`swaybot/explorer.py`、`swaybot/reflection.py`
 - **验收**：`--explore` 或验证阶段能主动搜索外部信息，并将搜索结果作为 evidence 写入记忆。
+- **状态**：已完成（2026-07-17，以通用工具形态落地）：`web_search` / `web_fetch` 默认注册进 `ToolRegistry`（`swaybot/tools/web.py`，`tests/test_web.py`），文件搜索由 `search_files` / `grep` 覆盖；探索/验证任务中模型可直接调用，搜索结果作为 observation 进入记忆。原方案里 Explorer/Reflector 的"自动触发"未单独实现——调用权在模型侧。
 
 ### [ ] 主动寻找反例
 - **问题**：当前 `find_counterexamples` 只在已有记忆中匹配否定词/惊喜标记，不能主动设计查询或搜索去发现反例。
@@ -236,7 +265,7 @@
 - **验收**：长对话触发压缩后短期步骤数下降；摘要保留关键决策和最终答案。
 - **状态**：已完成（2026-07-17）。
 
-## 当前聚焦
+## 当前聚焦（历史快照，2026-07-16；已被顶部 2026-12 节取代，保留原文）
 
 P3 的流式响应可先放一放。P4/P5 中 Final answer、工具校验、监控、inspect、矛盾驱动探索和信念更新闭环已完成。
 
@@ -356,7 +385,7 @@ P3 的流式响应可先放一放。P4/P5 中 Final answer、工具校验、监�
 - **验收**：API 启动前自动读取当前目录 `.env`；注释/空行被忽略；已存在的环境变量不被覆盖。293 个测试全部通过。
 - **状态**：已完成（2026-07-18）。
 
-## 当前聚焦
+## 当前聚焦（历史快照，2026-07-18；已被顶部 2026-12 节取代，保留原文）
 
 OpenCode/Claw Code 借鉴中，下一步可考虑：交互式 ask/allow/deny 确认、持久化外部存储后端。
 
@@ -375,6 +404,7 @@ OpenCode/Claw Code 借鉴中，下一步可考虑：交互式 ask/allow/deny 确
 - **文件**：新增 `swaybot/tools/plugin_provider.py`、`tests/test_plugin_provider.py`
 - **验收**：配置目录后其 `@tool` 函数出现在 registry 中并以 `plugins/` 前缀调用；非 trusted 目录被拒绝。
 - **备注**：旧的 `swaybot/plugin_loader.py` 已在结构清理中移除，应按 provider 接口重新实现，而非直接恢复原文件。
+- **状态（2026-12 核对）**：仍未实现——`swaybot/tools/` 下无 `plugin_provider.py`。已就位的是 `ToolProvider` 协议与 `LocalToolProvider` / `ShellToolProvider`（`swaybot/tools/provider.py`，`tests/test_tool_provider.py`），按协议新增目录加载器的方案仍然有效。
 
 ### [ ] MCP 工具接入（McpProvider）
 - **问题**：需要支持连接外部 MCP server 动态加载工具。
@@ -382,6 +412,7 @@ OpenCode/Claw Code 借鉴中，下一步可考虑：交互式 ask/allow/deny 确
 - **文件**：新增 `swaybot/tools/mcp_provider.py`、`tests/test_mcp_provider.py`
 - **验收**：配置 MCP server 后其工具出现在 registry 中并可调用；生命周期正确启停。
 - **备注**：旧的 `swaybot/mcp_client.py` 已在结构清理中移除，应按 provider 接口重新实现。
+- **状态（2026-12 核对）**：仍未实现——`swaybot/tools/` 下无 `mcp_provider.py`。`tests/fake_mcp_server.py` 是旧 client 移除后留下的假服务器夹具，当前没有任何测试引用它；重写 McpProvider 时可直接复用。
 
 ## 2026-10-22 八皇后对照实验暴露的缺口（experiments/queens-compare-20261022/）
 
