@@ -1,0 +1,9 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-Wield-Fixed-v0 calc ep0] WIN steps=5 reward=0.99 parse_fail=2 fallback=2 (14s)
+[MiniHack-Wield-Fixed-v0 calc ep1] WIN steps=6 reward=0.98 parse_fail=3 fallback=3 (25s)
+[MiniHack-Wield-Fixed-v0 calc ep2] loss steps=60 reward=-0.36 parse_fail=25 fallback=25 (334s)
+[MiniHack-Wield-Fixed-v0 calc ep3] WIN steps=5 reward=0.99 parse_fail=2 fallback=2 (18s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-Wield-Fixed-v0          win 3/4 avg_steps=19.0 parse_fail=32 fallback=32
