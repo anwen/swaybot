@@ -36,6 +36,11 @@ persist,hints (or "all") to enable the KB information-preservation switches
 (benchmarks/tau3bench/kb_preserve.py); interventions surface under
 "kb_preserve_counts" (documents annotated / preserved, tools tracked, raw
 hints queued).
+
+Product calc (default off): set SWAYBOT_TAU3_PRODUCT_CALC=on to expose the
+local compare_products / compute_amount helper tools
+(benchmarks/tau3bench/product_calc.py); each episode's calls surface under
+"product_calc_calls" (per-tool counts), only when nonzero.
 """
 
 from __future__ import annotations
@@ -141,6 +146,7 @@ def result_row(
     judge_failures: int = 0,
     guard_counts: dict[str, int] | None = None,
     kb_preserve_counts: dict[str, int] | None = None,
+    product_calc_counts: dict[str, int] | None = None,
     error: str | None = None,
 ) -> dict:
     """Build one results-jsonl row.
@@ -174,6 +180,8 @@ def result_row(
         row["guard_counts"] = dict(guard_counts)
     if kb_preserve_counts:
         row["kb_preserve_counts"] = dict(kb_preserve_counts)
+    if product_calc_counts:
+        row["product_calc_calls"] = dict(product_calc_counts)
     if error:
         row["error"] = error
     return row
@@ -241,6 +249,8 @@ def main() -> None:
     rfile = RUN_DIR / f"results-{args.label}.jsonl"
 
     rows: list[dict] = []
+    from benchmarks.tau3bench.product_calc import take_product_calc_counts
+
     for tid in ids:
         set_current_task(tid)
         t0 = time.perf_counter()
@@ -253,6 +263,7 @@ def main() -> None:
             judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
             kb_counts = take_kb_preserve_counts(tid)
+            calc_counts = take_product_calc_counts(tid)
             dump = {
                 "task": tid,
                 "reward": reward,
@@ -268,7 +279,8 @@ def main() -> None:
                              model_failures=model_failures,
                              judge_failures=judge_failures,
                              guard_counts=guard_counts,
-                             kb_preserve_counts=kb_counts)
+                             kb_preserve_counts=kb_counts,
+                             product_calc_counts=calc_counts)
         except Exception as exc:  # noqa: BLE001
             print(f"[{args.label}] {tid}: ERROR {type(exc).__name__}: {exc}", flush=True)
             reward = 0.0
@@ -277,6 +289,7 @@ def main() -> None:
             judge_failures = take_judge_failures(tid)
             guard_counts = take_guard_counts(tid)
             kb_counts = take_kb_preserve_counts(tid)
+            calc_counts = take_product_calc_counts(tid)
             dump = {
                 "task": tid,
                 "reward": 0.0,
@@ -293,6 +306,7 @@ def main() -> None:
                              judge_failures=judge_failures,
                              guard_counts=guard_counts,
                              kb_preserve_counts=kb_counts,
+                             product_calc_counts=calc_counts,
                              error=f"{type(exc).__name__}: {exc}")
         (tdir / f"{tid}.json").write_text(
             json.dumps(dump, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -310,10 +324,11 @@ def main() -> None:
             f" guard={guard_counts}" if any(guard_counts.values()) else ""
         )
         kb_note = f" kb={kb_counts}" if any(kb_counts.values()) else ""
+        calc_note = f" calc={calc_counts}" if any(calc_counts.values()) else ""
         print(f"[{args.label}] {tid}: reward={reward:.2f} "
               f"({dump['seconds']}s, model_failures={model_failures}, "
               f"judge_failures={judge_failures})"
-              f"{guard_note}{kb_note}{invalid_note}",
+              f"{guard_note}{kb_note}{calc_note}{invalid_note}",
               flush=True)
 
     s = summarize(rows)

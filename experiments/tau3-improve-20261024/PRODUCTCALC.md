@@ -115,3 +115,25 @@ SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
 ```
 
 验证证据：`kb_verify: 0 failed claim(s)`；全量测试 py312 通过（见分支提交说明）；`ruff check productcalc.py` clean；`scan_secrets` 0 findings；重跑 `productcalc.jsonl` 逐字节一致（两次 md5 相同）；jsonl 与脚本内 0 处个人绝对路径。
+
+## 10. Phase 2：本地 helper 已实现（2026-12-24，默认关，待 A/B）
+
+第 7 节的提案按批准的设计落地为零 API 代码；实际跑批由编排者从主检出启动。
+
+**开关**：`SWAYBOT_TAU3_PRODUCT_CALC`（`benchmarks/tau3bench/product_calc.py`）。unset/空 = 关（正式栈逐字节不变——既有全部 tau3 golden 快照零改动，由 `tests/test_tau3_kb_preserve.py` 的 pre-change 全消息 fixture 与本模块的 off-state 测试共同守住）；`on`/`1`/`true` = 开；其余取值**抛错**（与 call_guard/kb_preserve 同约定，typo 永不静默变成开或关）。
+
+**工具面（2 个，本地执行，不进 tau2 环境）**：
+- `compare_products(kind, ...)` — kind ∈ {credit_card, business_credit_card, checking_foreign_atm, referral}。参数是模型从对话/DB 读出的扁平约束（预算、外卡费要求、信用分、订阅、购买金额与类别、推荐费的存款/年龄/tenure/年度计数等）；返回幸存者排名 + 每个被淘汰候选"哪条约束淘汰了它" + tau2 写工具需要的**确切取值**（`card_type` / `account_type` 字符串）。
+- `compute_amount(kind, ...)` — kind ∈ {apy_shortfall, fee_refund}。模型传入它从 DB 读到的账户事实（储蓄类别、余额、持卡、联动活期、最近一笔月息、ATM 费/退款行）；返回 expected/actual APY、精确到分的金额、以及 `tau2_params`（`{credit_type, amount}`，amount 为 2 位小数 float）。
+- 语义归模型：工具描述只说明"能算什么、参数是什么、用不用你决定"，没有任何"遇到选型先调用"的命令式措辞（提示词文件 `prompts/product_calc_tools.txt`，一段中性说明，开态才注入）。
+- 知识缺口显式返回：Green 活期境外费率 → 该费行不计算并列入 `kb_missing`；Business Platinum 非类别基础返现 → 候选行标 `base_rate_missing: true`（按 0 计值并注明）；关系加成 0.025 → 默认不算，模型可用 `include_relationship_bonus=true` 显式选择（返回文本注明"KB 未说明叠加条件"）。
+
+**截获机制**（`adapter.py`）：helper 工具只进 brain 的 perception（`tool_descriptions` + `available_tools` + 行为指引里的一段说明），**刻意不注册进 tau2-facing 的 registry**。`generate_next_message` 在 brain 吐出动作后、转换为 tau2 ToolCall 之前拦截：本地 `dispatch`（永不抛错，错误也是 JSON 结果）、把 assistant-with-tool_calls + tool 结果追加进会话、**同一轮内重新调用 brain**。循环上限：每轮 ≤3 次、每局 ≤20 次；超限时未执行的 helper 调用原样落回主流程——因为 helper 名不在 registry 里，会命中既有的未知工具分支变回文本回合，局继续（"模型放弃使用 helper"），绝不抛异常、绝不下发 tau2 ToolCall。
+
+**记账**：`SwayBotState.product_calc_calls`（局内总数）与 `product_calc_by_tool`（按工具）；进程级 `PRODUCT_CALC_COUNTS` + `take_product_calc_counts(task_id)`（MODEL_FAILURES 同款）。`run_dev.py` 结果行在非零时写 `product_calc_calls`（kb_preserve_counts 同约定），日志加 `calc=...`。
+
+**测试**（`tests/test_tau3_product_calc.py`，44 条，零网络）：开关各取值与未知抛错；`verify_tables()` 对真实快照逐条回验（快照缺失时 skip）；**12 道严格题求解器复现**（选型 8 例含 101 的两半、APY 5 例、fee_refund 3 例——golden 值与普查一致）；**3 道哨兵回归**（001 Gold / 007 EcoCard signup / 025 Business Platinum）；**3 处缺口**返回 kb_missing 而非猜测；适配器截获——本地调用不产生 tau2 ToolCall、结果在同轮进入 brain 消息、轮/局上限按"放弃"处理、关态 brain 可见面与显式 off 逐字节一致、开态只多 helper 的 schema/指引；**离线端到端**（脚本化 brain，零 API）：helper 调用 → 结果 → 领域动作参数与 golden 全等，覆盖选型 2 道（003 apply_for_credit_card Silver Rewards Card、098 submit_referral Blue Account）+ 金额 2 道（095 apply_savings_account_credit 98.0、072 apply_checking_account_credit 14.0）。全量套件 714 passed（main 基线 670 + 新增 44），既有 tau3 golden 零改动。
+
+**A/B**：`pc_ab.py`（结构照 kb_ab.py：局前设开关局后恢复、按题交错臂序、append-only、按 (task, arm, attempt) 去重、可断点续跑、预算闸门、`--dry-run` 零调用）。任务集 = 12 道严格题（002 003 024 075 098 101 072 073 093 094 095 097）+ 5 道哨兵（001 007 025 016 050）= 34 局主对比；预算上限 **50 局**（预备 16 给无效局重跑，同题同臂同 seed ≤2 次）。两臂都不动 max_tokens（正式栈 16384）。无效局仍只看 `model_failures` / `judge_failures`；**处理臂"模型一次都没调用 helper"不是无效局**——计入分母算未转化，行内标 `calc_not_called: true` 便于归因（"没用工具" vs "用了没用对"）。判读：`pc_ab_report.py` 按预注册规则计算——主指标 = 12 道严格题配对转化差；**胜** = 差 ≥ +4 且 5 道哨兵零翻败；+1~+3 = 不合并、严格题重跑再判；≤ 0 = 负结果；哨兵翻败 >1 题 = 无论主指标都不上线（1 题翻败也会 BLOCK，因为胜要求零翻败）。数据不全时只给 PROVISIONAL。
+
+**预期管理**：+0.124 的上界是"helper 被调用且结果被用进写动作"的天花板。真实转化取决于三件事，每一件都可能把收益打到接近零：(1) 模型是否决定调用（kb-preserve 的教训是"补信息不转化"，但那是信息通道；工具是新接口，未测）；(2) 模型是否把抽取的约束/DB 数字正确填进参数（097 型多账户任务的参数填写本身就是工作量）；(3) 金额必须分毫不差才过 DB 全有全无——golden 自带 ±0.25 的舍入漂移（096 型交易金额四舍五入链），helper 的输出约定（balance×Δ/1200，2 位小数）在 096 上与 golden 差 0.50，这类题即使流程全对也可能不过。A/B 的辅归因（`calc_not_called`、按工具计数）会把这三种失败分开。

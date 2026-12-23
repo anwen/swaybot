@@ -47,6 +47,7 @@ from .call_guard import (
     record_guard_event,
 )
 from . import kb_preserve
+from . import product_calc
 
 try:
     from tau2.agent.base_agent import HalfDuplexAgent
@@ -258,6 +259,12 @@ class SwayBotState:
     # SWAYBOT_TAU3_KB_PRESERVE enables 'persist'; rendered into behavior
     # guidance so the names survive context eviction.
     kb_tools_seen: dict[str, str] = field(default_factory=dict)
+    # Local product-calc helper (SWAYBOT_TAU3_PRODUCT_CALC, default off):
+    # total local helper calls this episode, and the same counts per tool
+    # name. The adapter intercepts helper calls, executes them in-process and
+    # re-prompts the brain; the counts surface in the runner's result row.
+    product_calc_calls: int = 0
+    product_calc_by_tool: dict[str, int] = field(default_factory=dict)
 
 
 class SwayBotHalfDuplexAgent(HalfDuplexAgent):
@@ -978,6 +985,80 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         return contents
 
     # ------------------------------------------------------------------
+    # Local product-calc helper (SWAYBOT_TAU3_PRODUCT_CALC, default off)
+    # ------------------------------------------------------------------
+
+    def _run_local_helper_loop(
+        self,
+        action: dict,
+        state: SwayBotState,
+        perception: dict[str, Any],
+        call_info: dict,
+    ) -> dict:
+        """Intercept helper calls, execute them locally, re-prompt the brain.
+
+        Helper tools live only in the brain's perception — never in the
+        tau2-facing registry — so a helper call can not reach the environment
+        as a ToolCall. Each executed call appends an assistant-with-tool_calls
+        message plus the JSON tool result to the conversation and re-invokes
+        the brain within the same turn. Caps (per turn / per episode) leave an
+        un-executed helper call in *action*: the flow below then treats it
+        like any unknown tool name and returns it as plain assistant text, so
+        the episode continues normally instead of crashing.
+        """
+        per_turn = 0
+        while product_calc.is_helper_tool(str(action.get("name", ""))):
+            if (
+                per_turn >= product_calc.MAX_CALLS_PER_TURN
+                or state.product_calc_calls >= product_calc.MAX_CALLS_PER_EPISODE
+            ):
+                break  # model gave up on the helper (budget exhausted)
+            per_turn += 1
+            state.product_calc_calls += 1
+            tool_name = str(action.get("name", ""))
+            tool_args = action.get("args")
+            if not isinstance(tool_args, dict):
+                tool_args = {}
+            state.product_calc_by_tool[tool_name] = (
+                state.product_calc_by_tool.get(tool_name, 0) + 1
+            )
+            product_calc.record_calc_event(_CURRENT_TASK_ID, tool_name,
+                                           step=state.step)
+            result_text = product_calc.dispatch(tool_name, tool_args)
+            call_id = f"call_{state.step}_local_{per_turn}"
+            state.messages.append({
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [{
+                    "id": call_id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_name,
+                        "arguments": json.dumps(tool_args),
+                    },
+                }],
+            })
+            state.messages.append({
+                "role": "tool",
+                "tool_call_id": call_id,
+                "content": result_text,
+            })
+            self._register_tool_call_names(state.messages[-2])
+            perception["messages"] = self._trim_messages_for_context(state.messages)
+            action = self._brain.think(
+                perception, perception["available_tools"], metadata=call_info
+            )
+            if call_info.get("model_failed"):
+                # The re-prompt died: count it like any failed model call and
+                # stop the loop. The fallback action is never a helper call,
+                # so the episode continues on the normal path.
+                record_model_failure(
+                    step=state.step, error=str(call_info.get("error", ""))
+                )
+                break
+        return action
+
+    # ------------------------------------------------------------------
     # HalfDuplexAgent interface
     # ------------------------------------------------------------------
 
@@ -1171,6 +1252,21 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         if state.force_final:
             available_tools_for_brain = ["final_answer", "done"]
             tool_descriptions_for_brain = [FINAL_ANSWER_SCHEMA, DONE_SCHEMA]
+        elif product_calc.enabled():
+            # Local helper tools (SWAYBOT_TAU3_PRODUCT_CALC, default off):
+            # offered to the BRAIN only. They are deliberately absent from
+            # self._registry (the tau2-facing surface), so a helper call that
+            # is not intercepted (budget exhausted) falls through to the
+            # unknown-tool branch below instead of reaching the environment.
+            available_tools_for_brain = (
+                available_tools_for_brain + list(product_calc.HELPER_TOOLS)
+            )
+            tool_descriptions_for_brain = (
+                tool_descriptions_for_brain + product_calc.tool_schemas()
+            )
+            behavior_guidance = (
+                behavior_guidance + "\n\n" + _prompt_text("product_calc_tools")
+            )
 
         perception: dict[str, Any] = {
             "task": self._task,
@@ -1196,6 +1292,15 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             # succeeds — only metadata["model_failed"] means the call died.)
             record_model_failure(
                 step=state.step, error=str(call_info.get("error", ""))
+            )
+
+        # Local product-calc helper (SWAYBOT_TAU3_PRODUCT_CALC, default off):
+        # serve helper calls in-process and re-prompt within this turn, so a
+        # helper call never becomes a tau2 ToolCall. With the switch off this
+        # is a no-op and the official stack is untouched.
+        if product_calc.enabled():
+            action = self._run_local_helper_loop(
+                action, state, perception, call_info
             )
 
         # ------------------------------------------------------------------
