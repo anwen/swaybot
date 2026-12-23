@@ -41,6 +41,11 @@ from ._helpers import (
     summarize_tool_content,
     tool_schema_from_tau2,
 )
+from .call_guard import (
+    SessionGuard,
+    enabled_switches,
+    record_guard_event,
+)
 
 try:
     from tau2.agent.base_agent import HalfDuplexAgent
@@ -238,6 +243,10 @@ class SwayBotState:
     # get_referral_link 3 times while the agent only SAID it had sent it).
     protocol_hints: list[dict] = field(default_factory=list)
     prompted_tools: set[str] = field(default_factory=set)
+    # Optional deterministic call guard (call_guard.SessionGuard), created in
+    # get_init_state only when SWAYBOT_TAU3_CALL_GUARD enables a switch.
+    # Default: None — the official stack runs with zero guard intervention.
+    guard: SessionGuard | None = None
 
 
 class SwayBotHalfDuplexAgent(HalfDuplexAgent):
@@ -867,6 +876,35 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             if text and not self._task:
                 self._task = text
 
+    def _observe_for_guard(
+        self,
+        message: UserMessage | ToolMessage | MultiToolMessage,
+        state: SwayBotState,
+    ) -> None:
+        """Feed the call guard everything the agent legitimately sees.
+
+        Tool results (via their ``error`` flag) and user messages only — the
+        same messages the conversion above already walked. User-side tool
+        calls never pass through this adapter (the tau2 orchestrator routes
+        them user->env->user), so they are never observed, matching production.
+        """
+        guard = state.guard
+        if guard is None:
+            return
+        if isinstance(message, MultiToolMessage):
+            for tm in message.tool_messages:
+                guard.observe(
+                    extract_message_content(tm),
+                    is_error=bool(getattr(tm, "error", False)),
+                )
+        elif isinstance(message, ToolMessage):
+            guard.observe(
+                extract_message_content(message),
+                is_error=bool(getattr(message, "error", False)),
+            )
+        else:
+            guard.observe(extract_message_content(message))
+
     # ------------------------------------------------------------------
     # HalfDuplexAgent interface
     # ------------------------------------------------------------------
@@ -879,7 +917,9 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         messages: list[dict] = []
         for msg in message_history or []:
             messages.extend(self._openai_messages_from_tau2(msg))
-        return SwayBotState(messages=messages)
+        switches = enabled_switches()
+        guard = SessionGuard(switches) if switches else None
+        return SwayBotState(messages=messages, guard=guard)
 
     def generate_next_message(
         self,
@@ -896,6 +936,7 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
         state.messages.extend(self._openai_messages_from_tau2(message, state.messages))
         self._record_order_payment_methods(message, state)
         self._queue_error_directives(message, state)
+        self._observe_for_guard(message, state)
 
         # If the environment just returned a KB_search result, force the
         # next turn to synthesize an answer instead of calling another tool.
@@ -1109,6 +1150,45 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             tool_args = self._normalize_tool_args(
                 tool_name, tool_args, order_id=tool_args.get("order_id")
             )
+            # Deterministic call guard (SWAYBOT_TAU3_CALL_GUARD, default off):
+            # block ungrounded ids / hallucinated discoverable-tool names with
+            # an actionable error, and optionally strip give's prefilled
+            # arguments. Runs AFTER normalization, BEFORE the environment sees
+            # anything, so a blocked call never mutates state.
+            if state.guard is not None:
+                block = state.guard.check_call(tool_name, tool_args)
+                if block is not None:
+                    record_guard_event(
+                        _CURRENT_TASK_ID,
+                        block.switch,
+                        tool=tool_name,
+                        key=block.key,
+                        value=block.value,
+                    )
+                    if block.switch == "names":
+                        text = _substitute(
+                            _prompt_text("guard_names_error"),
+                            value=block.value,
+                            candidates=", ".join(block.candidates) or "(none yet)",
+                        )
+                    else:
+                        text = _substitute(
+                            _prompt_text("guard_ids_error"),
+                            key=block.key,
+                            value=block.value,
+                            candidates=", ".join(block.candidates) or "(none yet)",
+                        )
+                    assistant_msg = AssistantMessage(role="assistant", content=text)
+                    state.messages.append({"role": "assistant", "content": text})
+                    state.force_final = False
+                    return assistant_msg, state
+                tool_args, stripped = state.guard.strip_give_arguments(
+                    tool_name, tool_args
+                )
+                if stripped:
+                    record_guard_event(
+                        _CURRENT_TASK_ID, "give", action="strip", tool=tool_name
+                    )
             tool_call_id = f"call_{state.step}"
             assistant_msg = AssistantMessage(
                 role="assistant",
