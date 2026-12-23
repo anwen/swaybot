@@ -256,6 +256,9 @@ class Ladder:
         # rate-limit circuit breaker: (timestamp, failed) per model call
         self.enable_breaker = enable_breaker
         self._call_window: deque[tuple[float, bool]] = deque()
+        # episode budget for this invocation (invalid reruns count too)
+        self.budget = getattr(args, "budget", None)
+        self.budget_used = 0
 
     def _note_call(self, failed: bool) -> None:
         if not self.enable_breaker:
@@ -351,7 +354,7 @@ class Ladder:
         total_reward = 0.0
         done = truncated = False
         step = 0
-        model_fail_steps = parse_fail_steps = 0
+        model_fail_steps = parse_fail_steps = empty_steps = 0
         brain = self.brain_factory()
         wait_idx = action_map.get(".")
         answer = ""
@@ -388,7 +391,14 @@ class Ladder:
                 act = parse_action(answer, action_map, last_message=r["message"])
                 if act is None:
                     parse_fail_steps += 1
-                    events.append(f"step{step}:parse_fail(raw={answer.strip()[:30]!r})")
+                    if not answer.strip():
+                        # visible output empty: reasoning ate the budget at the
+                        # given max_tokens (the AGENTS.md thinking trap); counted
+                        # as a valid failure but attributed separately in REPORT
+                        empty_steps += 1
+                        events.append(f"step{step}:empty_output")
+                    else:
+                        events.append(f"step{step}:parse_fail(raw={answer.strip()[:30]!r})")
                     act = wait_idx if wait_idx is not None else env.action_space.sample()
             obs, reward, done, truncated, _ = env.step(act)
             total_reward += float(reward or 0.0)
@@ -408,6 +418,7 @@ class Ladder:
             "total_reward": round(total_reward, 2),
             "transcript": "\n".join(transcript[-60:]),
             "parse_fail_steps": parse_fail_steps,
+            "empty_steps": empty_steps,
             "model_fail_steps": model_fail_steps,
             "invalid": model_fail_steps > 0,
             "events": events,
@@ -423,14 +434,22 @@ class Ladder:
         start_attempt = self.log.invalid_count(gen, arm, env_id, ep)
         row: dict = {}
         for attempt in range(start_attempt, MAX_ATTEMPTS):
+            if self.budget is not None and self.budget_used >= self.budget:
+                raise SystemExit(
+                    f"episode budget exhausted ({self.budget_used}/{self.budget} "
+                    f"attempts used) at gen{gen} {arm} {env_id} ep{ep} attempt{attempt} "
+                    "- stopping honestly; completed rows are on disk")
+            self.budget_used += 1
             res = self.run_episode(env_id, guidance, max_steps, seed)
             self._last_results[self.log._key(gen, arm, env_id, ep)] = res
             row = {
                 "gen": gen, "arm": arm, "task": env_id, "ep": ep,
                 "attempt": attempt, "seed": seed,
+                "max_tokens": getattr(self.args, "max_tokens", None),
                 "success": res["success"], "steps": res["steps"],
                 "total_reward": res["total_reward"],
                 "parse_fail_steps": res["parse_fail_steps"],
+                "empty_steps": res["empty_steps"],
                 "model_fail_steps": res["model_fail_steps"],
                 "invalid": res["invalid"],
                 "guidance_chars": len(guidance),
@@ -440,7 +459,8 @@ class Ladder:
             self.log.append(row)
             print(f"[gen{gen} {arm} {env_id} ep{ep} attempt{attempt}] "
                   f"success={row['success']} steps={row['steps']} "
-                  f"pf={row['parse_fail_steps']} mf={row['model_fail_steps']}"
+                  f"pf={row['parse_fail_steps']}(empty={row['empty_steps']}) "
+                  f"mf={row['model_fail_steps']}"
                   f"{' INVALID' if row['invalid'] else ''}", flush=True)
             if not row["invalid"]:
                 break
@@ -647,10 +667,10 @@ def run_pilot(args) -> None:
     from swaybot.llm_brain import LLMBrain
 
     def factory():
-        return LLMBrain(temperature=0.0, max_tokens=1024)
+        return LLMBrain(temperature=0.0, max_tokens=args.max_tokens)
 
     ladder = Ladder(args, factory, factory,
-                    results=RUN_DIR / "results-pilot.jsonl",
+                    results=Path(args.results),
                     memory=RUN_DIR / "ladder-memory-pilot.json", tag="pilot-")
     for task in args.pilot_levels:
         for ep in range(args.pilot_eps):
@@ -665,7 +685,7 @@ def run_smoke(args) -> None:
     from swaybot.llm_brain import LLMBrain
 
     def factory():
-        return LLMBrain(temperature=0.0, max_tokens=1024)
+        return LLMBrain(temperature=0.0, max_tokens=args.max_tokens)
 
     ladder = Ladder(args, factory, factory,
                     results=RUN_DIR / "results-smoke.jsonl",
@@ -674,10 +694,11 @@ def run_smoke(args) -> None:
     res = ladder.run_episode(args.levels[0], guidance="", max_steps=10, seed=seed)
     row = {
         "gen": 0, "arm": "smoke", "task": res["task"], "ep": 0, "attempt": 0,
-        "seed": seed,
+        "seed": seed, "max_tokens": getattr(args, "max_tokens", None),
         "success": res["success"], "steps": res["steps"],
         "total_reward": res["total_reward"],
         "parse_fail_steps": res["parse_fail_steps"],
+        "empty_steps": res["empty_steps"],
         "model_fail_steps": res["model_fail_steps"],
         "invalid": res["invalid"], "guidance_chars": 0,
         "events": res["events"], "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -708,6 +729,10 @@ def main() -> None:
     ap.add_argument("--learn", type=int, default=3, help="learn episodes per gen")
     ap.add_argument("--test", type=int, default=3, help="test AND control episodes per gen")
     ap.add_argument("--max-steps", type=int, default=60)
+    ap.add_argument("--max-tokens", type=int, default=4096,
+                    help="LLMBrain output budget (1024 pilot rows predate this field)")
+    ap.add_argument("--budget", type=int, default=None,
+                    help="max episode attempts for this invocation (incl. invalid reruns)")
     ap.add_argument("--levels", default=",".join(DEFAULT_LEVELS),
                     help="comma-separated env ids, easy -> hard; need gens+1")
     ap.add_argument("--memory", default=str(RUN_DIR / "ladder-memory.json"))
@@ -737,7 +762,7 @@ def main() -> None:
         from swaybot.llm_brain import LLMBrain
 
         def factory():
-            return LLMBrain(temperature=0.0, max_tokens=1024)
+            return LLMBrain(temperature=0.0, max_tokens=args.max_tokens)
 
         ladder = Ladder(args, factory, factory,
                         results=Path(args.results), memory=Path(args.memory))

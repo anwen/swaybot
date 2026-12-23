@@ -7,7 +7,7 @@
       "nethack-ladder",
       "corroborated"
     ],
-    "created_at": "2026-12-23T17:59:40.526379+00:00",
+    "created_at": "2026-12-23T18:34:09.980315+00:00",
     "content": "offline placeholder rule: prefer the move that closes distance to the '>' tile",
     "evidence": "",
     "credibility": 0.7,
@@ -27,7 +27,7 @@
       "nethack-ladder",
       "corroborated"
     ],
-    "created_at": "2026-12-23T17:59:40.527203+00:00",
+    "created_at": "2026-12-23T18:34:09.981271+00:00",
     "content": "offline placeholder rule: stop repeating a direction that just bumped into a wall",
     "evidence": "",
     "credibility": 0.7,
