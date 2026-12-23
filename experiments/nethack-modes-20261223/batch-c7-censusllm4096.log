@@ -1,0 +1,32 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-ClosedDoor-v0 calc ep0] loss steps=60 reward=-0.33 parse_fail=37 fallback=37 (487s)
+[MiniHack-ClosedDoor-v0 calc ep1] loss steps=60 reward=-0.4 parse_fail=36 fallback=36 (385s)
+[MiniHack-KeyRoom-Fixed-S5-v0 calc ep0] loss steps=60 reward=-0.01 parse_fail=56 fallback=56 (669s)
+[MiniHack-KeyRoom-Fixed-S5-v0 calc ep1] loss steps=60 reward=-0.03 parse_fail=55 fallback=55 (601s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep0] loss steps=6 reward=0.0 parse_fail=6 fallback=6 (34s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep1] loss steps=50 reward=-0.43 parse_fail=50 fallback=50 (519s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-ClosedDoor-v0           win 0/4 avg_steps=60.0 parse_fail=150 fallback=150
+calc                 MiniHack-Corridor-R2-v0          win 2/4 avg_steps=31.0 parse_fail=99 fallback=99
+calc                 MiniHack-Eat-v0                  win 8/8 avg_steps=5.0 parse_fail=24 fallback=24
+calc                 MiniHack-KeyRoom-Fixed-S5-v0     win 0/2 avg_steps=60.0 parse_fail=111 fallback=111
+calc                 MiniHack-MazeWalk-9x9-v0         win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-MazeWalk-Mapped-9x9-v0  win 2/2 avg_steps=2.5 parse_fail=5 fallback=5
+calc                 MiniHack-PutOn-Fixed-v0          win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Read-Fixed-v0           win 2/2 avg_steps=18.0 parse_fail=14 fallback=14
+calc                 MiniHack-Room-5x5-v0             win 4/4 avg_steps=4.0 parse_fail=16 fallback=16
+calc                 MiniHack-Room-Trap-5x5-v0        win 2/2 avg_steps=3.0 parse_fail=6 fallback=6
+calc                 MiniHack-Wear-Fixed-v0           win 2/2 avg_steps=5.0 parse_fail=4 fallback=4
+calc                 MiniHack-Wield-Fixed-v0          win 6/8 avg_steps=18.9 parse_fail=59 fallback=59
+calc                 MiniHack-WoD-Easy-Restricted-v0  win 0/2 avg_steps=28.0 parse_fail=56 fallback=56
+calc                 MiniHack-Zap-Fixed-v0            win 2/2 avg_steps=6.5 parse_fail=5 fallback=5
+perception           MiniHack-Corridor-R2-v0          win 2/4 avg_steps=31.2 parse_fail=8 fallback=8
+perception           MiniHack-Eat-v0                  win 4/4 avg_steps=5.2 parse_fail=1 fallback=1
+perception           MiniHack-Room-5x5-v0             win 4/4 avg_steps=5.5 parse_fail=1 fallback=1
+perception           MiniHack-Wield-Fixed-v0          win 0/4 avg_steps=60.0 parse_fail=81 fallback=81
+perception_fewshot   MiniHack-Corridor-R2-v0          win 2/4 avg_steps=31.0 parse_fail=8 fallback=8
+perception_fewshot   MiniHack-Eat-v0                  win 4/4 avg_steps=5.0 parse_fail=0 fallback=0
+perception_fewshot   MiniHack-Room-5x5-v0             win 4/4 avg_steps=5.8 parse_fail=0 fallback=0
+perception_fewshot   MiniHack-Wield-Fixed-v0          win 0/4 avg_steps=60.0 parse_fail=48 fallback=48
