@@ -156,6 +156,22 @@ def test_resume_skips_valid_and_reruns_invalid_up_to_cap():
     assert all((ep["task"], ep["arm"]) != ("task_029", "A") for ep in plan)
 
 
+def test_persist_not_fired_alone_is_not_rerun():
+    # The switch not firing is a property of the task (its searches never
+    # return a tool-naming document), not noise: a same-seed rerun burns
+    # reserve budget to learn nothing. Such an episode stays invalid (n/a).
+    rows = _all_first_attempts(invalid_tasks_arms={("task_029", "B"), ("task_039", "B")})
+    for r in rows:
+        if (r["task"], r["arm"]) == ("task_029", "B"):
+            r["invalid_reason"] = "persist_not_fired"
+        if (r["task"], r["arm"]) == ("task_039", "B"):
+            r["invalid_reason"] = "model_failed,persist_not_fired"  # real noise too
+    plan, _ = kb_ab.plan_episodes(rows)
+    keys = {(ep["task"], ep["arm"]) for ep in plan}
+    assert ("task_029", "B") not in keys  # deterministic n/a: never replanned
+    assert ("task_039", "B") in keys      # a real failure shares the row: rerun
+
+
 def test_dedup_on_exact_task_arm_attempt_key():
     # a duplicated row (e.g. crash between write and append) must not
     # corrupt the attempt numbering nor produce a duplicate plan entry

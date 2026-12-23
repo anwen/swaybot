@@ -116,6 +116,13 @@ def plan_episodes(
             attempts = by_key.get((task, arm), [])
             if any(not r.get("invalid") for r in attempts):
                 continue  # a valid attempt exists: done
+            if attempts and all(
+                r.get("invalid_reason") == "persist_not_fired" for r in attempts
+            ):
+                # The switch not firing is a property of the task (its searches
+                # never return a tool-naming document), not noise: a same-seed
+                # rerun burns budget to learn nothing. Stays invalid (n/a).
+                continue
             if not attempts:
                 next_attempt = 1
             else:
