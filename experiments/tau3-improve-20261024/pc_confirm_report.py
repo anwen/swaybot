@@ -30,6 +30,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ON_FILES = ["results-pc-bank-l1.jsonl", "results-pc-bank-l2.jsonl"]
 OFF_FILES = ["results-cur-bank-l1.jsonl", "results-cur-bank-l2.jsonl"]
+# the strict-task rerun (its pooling rule was committed, a304df8, before the
+# first full run had finished)
+RERUN_ON, RERUN_OFF = "results-pc-strict-on.jsonl", "results-pc-strict-off.jsonl"
+POOL_CONFIRM, POOL_REPRODUCE_FAIL = 10, 7  # passes over 24 switch-on episodes
 STRICT = [
     "task_002", "task_003", "task_024", "task_075", "task_098", "task_101",
     "task_072", "task_073", "task_093", "task_094", "task_095", "task_097",
@@ -116,8 +120,34 @@ def main() -> None:
         print(f"\nPROVISIONAL only: {len(on)}/97 tasks scored (all strict tasks in)")
         print(f"  provisional reading: {verdict_of(len(strict_on), len(on_pass), len(off_pass))}")
         return
-    print(f"\nVERDICT (pre-registered, PRODUCTCALC.md section 12): "
+    print(f"\nVERDICT on the first full run (pre-registered, PRODUCTCALC.md section 12): "
           f"{verdict_of(len(strict_on), len(on_pass), len(off_pass))}")
+
+    if not (HERE / RERUN_ON).exists():
+        return
+    rerun_on, _ = load([RERUN_ON])
+    if not all(t in rerun_on for t in STRICT):
+        return
+    rerun_pass = passes(rerun_on, STRICT)
+    pooled = len(strict_on) + len(rerun_pass)
+    print(f"\nstrict-task rerun, switch on: {len(rerun_pass)} pass  {rerun_pass}")
+    print(f"pooled over both switch-on samples ({2 * len(STRICT)} episodes): {pooled} passes")
+    if pooled >= POOL_CONFIRM:
+        pooled_verdict = "CONFIRMED"
+    elif pooled <= POOL_REPRODUCE_FAIL:
+        pooled_verdict = "NOT REPRODUCED"
+    else:
+        pooled_verdict = "DIRECTIONALLY POSITIVE, NOT CONFIRMED (default stays off; the user decides)"
+    print(f"VERDICT by the pooling rule (PRODUCTCALC.md section 12, written before the "
+          f"first run finished): {pooled_verdict}")
+
+    if (HERE / RERUN_OFF).exists():
+        off2, _ = load([RERUN_OFF])
+        if all(t in off2 for t in STRICT):
+            off2_pass = set(passes(off2, STRICT))
+            print(f"same-day control, switch off: {len(off2_pass)} pass  {sorted(off2_pass)}")
+            print(f"  conversions (off fail -> on pass): {sorted(set(rerun_pass) - off2_pass)}")
+            print(f"  losses     (off pass -> on fail): {sorted(off2_pass - set(rerun_pass))}")
 
 
 if __name__ == "__main__":

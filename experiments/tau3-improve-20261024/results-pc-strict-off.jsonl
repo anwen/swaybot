@@ -1,0 +1,12 @@
+{"task": "task_002", "reward": 1.0, "seconds": 80.7, "model_failures": 0, "invalid": false}
+{"task": "task_003", "reward": 0.0, "seconds": 94.3, "model_failures": 0, "invalid": false}
+{"task": "task_024", "reward": 0.0, "seconds": 161.8, "model_failures": 0, "invalid": false}
+{"task": "task_075", "reward": 0.0, "seconds": 74.5, "model_failures": 0, "invalid": false}
+{"task": "task_098", "reward": 0.0, "seconds": 69.4, "model_failures": 0, "invalid": false}
+{"task": "task_101", "reward": 0.0, "seconds": 170.6, "model_failures": 0, "invalid": false}
+{"task": "task_072", "reward": 0.0, "seconds": 182.8, "model_failures": 0, "invalid": false}
+{"task": "task_073", "reward": 0.0, "seconds": 95.7, "model_failures": 0, "invalid": false}
+{"task": "task_093", "reward": 1.0, "seconds": 91.7, "model_failures": 0, "invalid": false}
+{"task": "task_094", "reward": 0.0, "seconds": 107.3, "model_failures": 0, "invalid": false}
+{"task": "task_095", "reward": 0.0, "seconds": 106.2, "model_failures": 0, "invalid": false}
+{"task": "task_097", "reward": 0.0, "seconds": 197.7, "model_failures": 0, "invalid": false}
