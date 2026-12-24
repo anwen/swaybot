@@ -185,6 +185,8 @@ SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
 - **`action_match` 不能当金额判据**：它对嵌套 JSON 参数做文本比较，`33.0` 与 `33.00` 会被判不匹配——093/094/095 的处理臂都是 DB 一致通过而该标记为 false。金额是否正确以 DB 是否一致为准；`pc_ab_attrib.py` 的 `decision_matched` 列对金额题因此偏保守。
 - **本跑的 transcript 没有 `product_calc_log`**（该字段在 A/B 开跑后才加），helper 的入参与返回值无从回看；097 那一分钱来自哪里，要等确认跑的日志。
 
+**更正（2026-12-24，看完全量确认跑的往返日志之后）**：097 那一分钱是 helper 自己的公式问题，不是模型的输入问题。helper 原来算 余额 ×（期望 APY − 实际 APY）/ 1200 = 220.8333 → 220.83；golden 的口径是"期望利息先取整到分，再减去已入账利息"：554.17 − 333.33 = 220.84。后者对普查里全部 8 笔金额都与 golden 一致，前者是 7/8。而且 `tests/test_tau3_product_calc.py` 里那条名叫"复现 golden"的测试，对这一笔断言的正是 helper 自己的 220.83——测试把偏差盖住了，所以"12/12 精确复现"对这一笔不成立（选型与期望 APY 的 12/12 不受影响）。已修：`_solve_apy` 改为先取整期望利息再相减（新测试 `test_apy_amount_rounds_the_expected_interest_before_subtracting`），原测试改回断言真正的 golden 值。**版本口径**：A/B、全量确认跑与严格题重跑用的都是修复前的 helper；修复后的 helper 只有离线验证，尚未实测。
+
 ## 12. 全量确认跑（预注册，开跑前写）
 
 - **配置**：当前 main（helper 与 A/B 所测一致，只多了往返日志），`SWAYBOT_TAU3_PRODUCT_CALC=on`，banking_knowledge 97 题，bm25，≤100 步，seed 0，单次，两条 lane。预算 97 局 × ≤100 步；无效局同 seed 重跑 ≤ 2 次，另计。

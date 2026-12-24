@@ -44,6 +44,7 @@ import json
 import os
 import re
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 PRODUCT_CALC_ENV_VAR = "SWAYBOT_TAU3_PRODUCT_CALC"
@@ -1365,7 +1366,16 @@ def _solve_apy(args: dict) -> dict:
                         "nothing applied")
     expected = round(base + card_bonus + boost + relationship, 3)
     actual = round(interest * 12.0 / balance * 100.0, 3)
-    amount = balance * (expected - actual) / 1200.0
+    # Golden credits the expected interest ROUNDED TO THE CENT, less what was
+    # actually credited. balance x (expected - actual) / 1200 lands a cent
+    # off whenever the credit itself is a rounded third (task_097's silver
+    # account: 554.17 - 333.33 = 220.84, against 220.83), and the DB check is
+    # all-or-nothing per task.
+    expected_interest = float(
+        (Decimal(str(balance)) * Decimal(str(expected)) / Decimal(1200))
+        .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    )
+    amount = round(expected_interest - interest, 2)
     src = sorted(set(
         SAVINGS_TIERS[level]["src"] + SAVINGS_CARD_BONUS[level]["src"]
         + (CHECKING_SAVINGS_BOOST[best_checking]["src"] if best_checking else [])
@@ -1384,10 +1394,12 @@ def _solve_apy(args: dict) -> dict:
         "actual_apy_from_interest": actual,
         "amount_difference": float(_fmt_amount(amount)),
         "amount_difference_str": _fmt_amount(amount),
+        "expected_interest": expected_interest,
         "formula": "expected = tier base + max(card bonus) + max(linked "
                    "checking boost) [+ relationship if you opted in]; "
                    "actual = latest monthly interest credit; amount = "
-                   "balance x (expected - actual) / 1200, rounded to cents",
+                   "(balance x expected / 1200, rounded to the cent) - "
+                   "latest monthly interest credit",
         "kb_missing": kb_missing,
         "tau2_params": {
             "credit_type": "interest_correction",

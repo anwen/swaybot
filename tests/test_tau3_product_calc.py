@@ -288,15 +288,36 @@ def _apy_args(level, balance, cards, checking, interest, rel=False):
                                       ["Bluest Account", "Blue Account",
                                        "Light Green Account",
                                        "Evergreen Account"], 333.33),
-         6.65, "220.83"),
+         6.65, "220.84"),
     ],
 )
 def test_strict_apy_reproduces_golden(need_snapshot, task, args,
                                       golden_apy, golden_amount):
+    # golden amounts are the task data's own values. task_097's silver account
+    # used to be asserted as "220.83" — the helper's own output under
+    # balance x (expected - actual) / 1200 — which hid a one-cent deviation
+    # from golden (220.84) and failed the task in the full-run confirmation.
     out = json.loads(product_calc.dispatch(COMPUTE, args))
     assert out["expected_apy"] == golden_apy, task
     assert out["amount_difference_str"] == golden_amount, task
     assert out["tau2_params"]["credit_type"] == "interest_correction"
+
+
+def test_apy_amount_rounds_the_expected_interest_before_subtracting(need_snapshot):
+    """The credit is a rounded third: 100000 x 4% / 12 = 333.33.
+
+    balance x (expected - actual) / 1200 gives 220.83 here; golden credits
+    554.17 (the expected interest, to the cent) less 333.33 = 220.84.
+    """
+    out = json.loads(product_calc.dispatch(COMPUTE, _apy_args(
+        "Silver Account", 100000,
+        ["Silver Rewards Card", "EcoCard", "Bronze Rewards Card",
+         "Crypto-Cash Back Card", "Diamond Elite Card"],
+        ["Bluest Account", "Blue Account", "Light Green Account",
+         "Evergreen Account"], 333.33)))
+    assert out["expected_interest"] == 554.17
+    assert out["amount_difference_str"] == "220.84"
+    assert out["tau2_params"]["amount"] == 220.84
 
 
 def test_task_097_four_accounts(need_snapshot):
