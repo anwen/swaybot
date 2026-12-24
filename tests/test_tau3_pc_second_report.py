@@ -39,11 +39,17 @@ class TestVerdictFull:
 
 class TestVerdictRegression:
     def test_sixteen_passes_is_not_a_signal(self):
-        assert report.verdict_regression(16).startswith("NO REGRESSION SIGNAL")
-        assert report.verdict_regression(26).startswith("NO REGRESSION SIGNAL")
+        assert report.verdict_regression(16, 26.0).startswith("NO REGRESSION SIGNAL")
+        assert report.verdict_regression(26, 26.0).startswith("NO REGRESSION SIGNAL")
+        assert "26.0 expected" in report.verdict_regression(26, 26.0)
 
     def test_fifteen_passes_is_a_signal(self):
-        assert report.verdict_regression(15).startswith("REGRESSION SIGNAL")
+        assert report.verdict_regression(15, 26.0).startswith("REGRESSION SIGNAL")
+
+
+def test_the_switch_off_expectation_is_per_170_non_strict_episodes():
+    # 52 non-strict passes over 4 x 85 non-strict episodes -> 26.0 per 170
+    assert 52 * 170 / 340 == 26.0
 
 
 def _row(task, reward, invalid=False):

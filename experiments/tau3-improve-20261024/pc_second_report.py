@@ -90,12 +90,12 @@ def verdict_full(on_mean: float) -> str:
             "but is below run 1's 21")
 
 
-def verdict_regression(on_nonstrict: int) -> str:
+def verdict_regression(on_nonstrict: int, expected: float) -> str:
     if on_nonstrict < REGRESSION_BELOW:
         return (f"REGRESSION SIGNAL: {on_nonstrict} non-strict passes over 170 "
-                "episodes vs 26.0 expected from the switch-off rate")
+                f"episodes vs {expected:.1f} expected from the switch-off rate")
     return (f"NO REGRESSION SIGNAL: {on_nonstrict} non-strict passes over 170 "
-            "episodes (26.0 expected from the switch-off rate)")
+            f"episodes ({expected:.1f} expected from the switch-off rate)")
 
 
 def main() -> None:
@@ -104,14 +104,14 @@ def main() -> None:
     for label, files in ON_RUNS.items():
         on[label], on_invalid[label] = load(files)
 
-    off_totals, off_nonstrict, off_episodes = [], 0, 0
+    off_totals, off_nonstrict, off_nonstrict_episodes = [], 0, 0
     for label, files in OFF_RUNS.items():
         rows, _ = load(files)
         passed = passes(rows)
         nonstrict = [t for t in passed if t not in STRICT]
         off_totals.append(len(passed))
         off_nonstrict += len(nonstrict)
-        off_episodes += len(rows)
+        off_nonstrict_episodes += sum(1 for t in rows if t not in STRICT)
         print(f"switch off {label:<5}: {len(rows)} tasks, {len(passed)} pass "
               f"({len(nonstrict)} non-strict)")
 
@@ -141,11 +141,12 @@ def main() -> None:
     print(f"\nfull-run totals: switch on {on_totals} (mean {on_mean:.2f}) vs "
           f"switch off {off_totals} (mean {off_mean:.2f})")
     print(f"VERDICT full gain (section 15): {verdict_full(on_mean)}")
-    expected = off_nonstrict / off_episodes * 170
+    expected = off_nonstrict / off_nonstrict_episodes * 170
     print(f"\nnon-strict tasks: switch on {on_nonstrict} passes over 170 episodes "
           f"(strict passes: {on_strict} of 24) vs switch off {off_nonstrict} over "
-          f"{off_episodes} ({expected:.1f} expected per 170)")
-    print(f"VERDICT regression (section 15): {verdict_regression(on_nonstrict)}")
+          f"{off_nonstrict_episodes} ({expected:.1f} expected per 170)")
+    print(f"VERDICT regression (section 15): "
+          f"{verdict_regression(on_nonstrict, expected)}")
     bad_lanes = [f"{label} lane {i + 1}" for label, lanes in on_invalid.items()
                  for i, n in enumerate(lanes) if n > MAX_INVALID_PER_LANE]
     if bad_lanes:

@@ -1,0 +1,48 @@
+{"task": "task_002", "reward": 1.0, "seconds": 42.2, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}}
+{"task": "task_004", "reward": 1.0, "seconds": 43.1, "model_failures": 0, "invalid": false}
+{"task": "task_006", "reward": 1.0, "seconds": 56.6, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 2}}
+{"task": "task_008", "reward": 0.0, "seconds": 213.4, "model_failures": 0, "invalid": false}
+{"task": "task_012", "reward": 0.0, "seconds": 55.3, "model_failures": 0, "invalid": false}
+{"task": "task_015", "reward": 1.0, "seconds": 110.0, "model_failures": 0, "invalid": false}
+{"task": "task_017", "reward": 0.0, "seconds": 92.9, "model_failures": 0, "invalid": false}
+{"task": "task_019", "reward": 0.0, "seconds": 108.8, "model_failures": 0, "invalid": false}
+{"task": "task_021", "reward": 0.0, "seconds": 132.7, "model_failures": 0, "invalid": false}
+{"task": "task_023", "reward": 0.0, "seconds": 188.0, "model_failures": 0, "invalid": false}
+{"task": "task_025", "reward": 1.0, "seconds": 181.7, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 2}}
+{"task": "task_027", "reward": 0.0, "seconds": 405.0, "model_failures": 0, "invalid": false}
+{"task": "task_029", "reward": 0.0, "seconds": 411.2, "model_failures": 0, "invalid": false}
+{"task": "task_032", "reward": 1.0, "seconds": 82.0, "model_failures": 0, "invalid": false}
+{"task": "task_034", "reward": 1.0, "seconds": 100.1, "model_failures": 0, "invalid": false}
+{"task": "task_036", "reward": 1.0, "seconds": 78.4, "model_failures": 0, "invalid": false}
+{"task": "task_038", "reward": 0.0, "seconds": 156.5, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}}
+{"task": "task_040", "reward": 0.0, "seconds": 238.8, "model_failures": 0, "invalid": false}
+{"task": "task_043", "reward": 0.0, "seconds": 185.1, "model_failures": 0, "invalid": false}
+{"task": "task_045", "reward": 0.0, "seconds": 133.0, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 2}}
+{"task": "task_047", "reward": 0.0, "seconds": 203.0, "model_failures": 0, "invalid": false}
+{"task": "task_049", "reward": 0.0, "seconds": 270.5, "model_failures": 0, "invalid": false}
+{"task": "task_051", "reward": 0.0, "seconds": 63.4, "model_failures": 0, "invalid": false}
+{"task": "task_053", "reward": 0.0, "seconds": 148.2, "model_failures": 0, "invalid": false}
+{"task": "task_055", "reward": 0.0, "seconds": 365.5, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}}
+{"task": "task_057", "reward": 0.0, "seconds": 214.7, "model_failures": 0, "invalid": false}
+{"task": "task_059", "reward": 0.0, "seconds": 176.1, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}}
+{"task": "task_061", "reward": 0.0, "seconds": 280.8, "model_failures": 0, "invalid": false}
+{"task": "task_063", "reward": 0.0, "seconds": 251.6, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1, "compute_amount": 3}}
+{"task": "task_065", "reward": 0.0, "seconds": 192.4, "model_failures": 0, "invalid": false}
+{"task": "task_067", "reward": 0.0, "seconds": 176.3, "model_failures": 0, "invalid": false}
+{"task": "task_069", "reward": 0.0, "seconds": 277.7, "model_failures": 0, "invalid": false}
+{"task": "task_071", "reward": 0.0, "seconds": 139.8, "model_failures": 0, "invalid": false}
+{"task": "task_073", "reward": 0.0, "seconds": 212.8, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 4}}
+{"task": "task_075", "reward": 1.0, "seconds": 94.1, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}}
+{"task": "task_077", "reward": 0.0, "seconds": 192.1, "model_failures": 0, "invalid": false}
+{"task": "task_079", "reward": 0.0, "seconds": 140.4, "model_failures": 0, "invalid": false}
+{"task": "task_081", "reward": 0.0, "seconds": 163.2, "model_failures": 0, "invalid": false}
+{"task": "task_083", "reward": 0.0, "seconds": 209.8, "model_failures": 0, "invalid": false}
+{"task": "task_085", "reward": 0.0, "seconds": 178.1, "model_failures": 0, "invalid": false}
+{"task": "task_087", "reward": 0.0, "seconds": 139.4, "model_failures": 0, "invalid": false}
+{"task": "task_089", "reward": 0.0, "seconds": 237.4, "model_failures": 0, "invalid": false}
+{"task": "task_091", "reward": 0.0, "seconds": 246.9, "model_failures": 0, "invalid": false}
+{"task": "task_093", "reward": 1.0, "seconds": 60.0, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 1}}
+{"task": "task_095", "reward": 1.0, "seconds": 60.9, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 1}}
+{"task": "task_097", "reward": 1.0, "seconds": 114.2, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 3}}
+{"task": "task_099", "reward": 1.0, "seconds": 74.4, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 2}}
+{"task": "task_101", "reward": 0.0, "seconds": 178.3, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 3}}
