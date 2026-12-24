@@ -157,6 +157,17 @@ $PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
 
 台账行按这个口径写在 BENCHES.md 的 NetHack 节（2026-12-24"MiniHack 决策模式三模式对照"），没有采用下面那条行建议。
 
+## 编排者补充实验：其余族的同 seed 两模式对照（预注册，开跑前写，2026-12-24）
+
+缺的是同口径比较：除 Wield / Eat / Room-5x5 / Corridor-R2 外，其余族只有 calc 的证据，其中 Zap / Wear / PutOn / Read 只有 @1024 的 LLM 局。本实验在 `max_tokens=4096` 下、同 seed 配对地跑 calc 与 perception（输出在 `control4096/`）：
+
+- 物品链四族 Zap / Wear / PutOn / Read：两种模式 × seeds 2600–2603，共 32 局。
+- 纯导航三族 Room-Trap / MazeWalk-Mapped / MazeWalk-9x9：两种模式 × seeds 2600–2601，共 12 局。
+- ClosedDoor / WoD：perception × seeds 2400–2401，共 4 局（calc 在这两个 seed 上已有 @4096 记录，全败）。KeyRoom 是环境缺陷，不跑。
+- 共 48 局，每局 ≤60 步。
+
+读法（按族，不做汇总"窗口"）：calc 胜局数减 perception 胜局数 ≥ 2 记"calc 在该族必要"；两模式都接近全胜记"模型 4096 下自己能做"；都全败记"两模式都解决不了"。n=2 或 4，不宣称显著性。
+
 ## 给 BENCHES.md 的行建议（未采用——"对照 3/16 基线"与"18/20"两处见上面的核实；实际入账的行见 BENCHES.md）
 
 ```
