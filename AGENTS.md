@@ -41,6 +41,7 @@
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。2026-12-24 又坑了 `pc_ab.py`：`benchmarks/tau3bench/__init__.py` 一导入就 `import tau2`，所以**任何 `benchmarks.tau3bench.*` 的导入都必须排在 `run_dev._setup()` 之后**（它负责设这个变量）；`--dry-run` 不走这条路，事前检查检不出来。症状是 tau2 回退到不存在的数据目录、任务表里没有我们的题号（`unknown task ids`），好在开跑前就退出、不消耗调用。已根治：包 `__init__` 在变量未设且 modelscope 快照存在时补默认值（`tests/test_tau3_data_dir.py`）；新 runner 仍建议在命令里显式设置。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
+- **历史栈对照要核对步数上限**：tau2 的 `TextRunConfig.max_steps` 按**消息**计（agent 一条 + tool 一条算 2），被截断的局表现为"最后一条是 tool 消息、总消息数 ≈ 上限 + 2"。`948e25a` 及更早的 `run_dev.py` 把它写死为 50、不读 `SWAYBOT_MAX_STEPS`（10-26 的 `1e45403` 才接上环境变量；brain 自己的上限一直是 100）。2026-12-24 用旧栈做 airline 对照时踩了：旧栈在 50 条上限下跑，2 题被截断，与当前栈的 100 步不可比，白烧 22 局。检出历史提交做对照时，先看那个提交的 runner 怎么设 `max_steps`，对齐后再跑。
 - 测试：在 py312 环境里跑，基线 **739 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
