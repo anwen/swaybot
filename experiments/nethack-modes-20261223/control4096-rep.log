@@ -1,0 +1,24 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-WoD-Easy-Restricted-v0 calc ep0] loss steps=6 reward=0.0 parse_fail=6 fallback=6 (11s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep1] loss steps=50 reward=-0.43 parse_fail=50 fallback=50 (243s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep2] loss steps=7 reward=0.0 parse_fail=7 fallback=7 (12s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep3] loss steps=6 reward=0.0 parse_fail=6 fallback=6 (9s)
+[MiniHack-MazeWalk-9x9-v0 calc ep0] WIN steps=27 reward=1.0 parse_fail=26 fallback=26 (60s)
+[MiniHack-MazeWalk-9x9-v0 calc ep1] WIN steps=13 reward=0.99 parse_fail=12 fallback=12 (29s)
+[MiniHack-MazeWalk-9x9-v0 calc ep2] WIN steps=37 reward=1.0 parse_fail=37 fallback=37 (115s)
+[MiniHack-MazeWalk-9x9-v0 calc ep3] WIN steps=3 reward=1.0 parse_fail=3 fallback=3 (6s)
+[MiniHack-WoD-Easy-Restricted-v0 perception ep0] WIN steps=4 reward=0.98 parse_fail=0 fallback=0 (20s)
+[MiniHack-WoD-Easy-Restricted-v0 perception ep1] loss steps=12 reward=-0.04 parse_fail=4 fallback=4 (146s)
+[MiniHack-WoD-Easy-Restricted-v0 perception ep2] WIN steps=6 reward=0.97 parse_fail=1 fallback=1 (30s)
+[MiniHack-WoD-Easy-Restricted-v0 perception ep3] WIN steps=5 reward=0.97 parse_fail=1 fallback=1 (52s)
+[MiniHack-MazeWalk-9x9-v0 perception ep0] loss steps=60 reward=-0.07 parse_fail=1 fallback=1 (484s)
+[MiniHack-MazeWalk-9x9-v0 perception ep1] loss steps=60 reward=-0.07 parse_fail=1 fallback=1 (572s)
+[MiniHack-MazeWalk-9x9-v0 perception ep2] loss steps=60 reward=-0.04 parse_fail=3 fallback=3 (765s)
+[MiniHack-MazeWalk-9x9-v0 perception ep3] WIN steps=8 reward=0.99 parse_fail=0 fallback=0 (37s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-MazeWalk-9x9-v0         win 4/4 avg_steps=20.0 parse_fail=78 fallback=78
+calc                 MiniHack-WoD-Easy-Restricted-v0  win 0/4 avg_steps=17.2 parse_fail=69 fallback=69
+perception           MiniHack-MazeWalk-9x9-v0         win 1/4 avg_steps=47.0 parse_fail=5 fallback=5
+perception           MiniHack-WoD-Easy-Restricted-v0  win 3/4 avg_steps=6.8 parse_fail=6 fallback=6

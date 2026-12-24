@@ -1,0 +1,16 @@
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-WoD-Easy-Restricted-v0 calc ep0] WIN steps=3 reward=0.98 parse_fail=0 fallback=0 (13s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep1] WIN steps=3 reward=0.98 parse_fail=0 fallback=0 (6s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-WoD-Easy-Restricted-v0  win 2/2 avg_steps=3.0 parse_fail=0 fallback=0
+/opt/homebrew/Caskroom/miniforge/base/envs/py312/lib/python3.12/site-packages/minihack/base.py:8: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+[MiniHack-WoD-Easy-Restricted-v0 calc ep0] WIN steps=3 reward=0.98 parse_fail=0 fallback=0 (8s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep1] WIN steps=4 reward=0.98 parse_fail=1 fallback=1 (7s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep2] loss steps=6 reward=-0.04 parse_fail=1 fallback=1 (35s)
+[MiniHack-WoD-Easy-Restricted-v0 calc ep3] WIN steps=3 reward=0.98 parse_fail=0 fallback=0 (43s)
+
+==== SUMMARY (results-modes.jsonl) ====
+calc                 MiniHack-WoD-Easy-Restricted-v0  win 5/6 avg_steps=3.7 parse_fail=2 fallback=2

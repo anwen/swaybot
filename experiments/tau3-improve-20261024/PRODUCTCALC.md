@@ -216,7 +216,7 @@ SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
 
 ## 13. 全量确认跑与严格题重跑（2026-12-24）：CONFIRMED，默认值仍是关
 
-判词由 `pc_confirm_report.py` 计算；逐次 helper 往返的派生记录在 `results-pc-bank-helper.jsonl`（transcript 本身不入库）。
+判词由 `pc_confirm_report.py` 计算；逐次 helper 往返的派生记录在 `results-pc-bank-helper.jsonl`（transcript 本身不入库）。派生脚本是 `pc_helper_log.py`（2026-12-24 独立复核后补）：它保留每次调用的 `winner` / `eligible_winners` / `tau2_params` 与完整排序，所以下面"helper 的推荐与 golden 一致"各条可以只靠入库文件复算——098 → Blue Account、099 → World Blue Account、100 → Hunter Green Account、101 重跑那局 → Purple Account 与 Sky Blue Account、024 → Business Bronze Rewards Card；卡种选型里 `winner` 与 golden 一致的是 002、006（两次调用里的一次）、024。
 
 | 样本 | 开关打开 | 关闭 |
 |---|---|---|
