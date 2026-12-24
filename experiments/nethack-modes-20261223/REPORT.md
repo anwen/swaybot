@@ -120,6 +120,8 @@ MazeWalk-Mapped 的 scripted 复跑证明不需要模型）。未翻转族的阻
    空间内；菜单打开时 chars 显示菜单文本而非地图。
 4. **Sink-Fixed 的水槽 glyph 在 chars 里从不渲染**（3 seeds×80 步核证）。
 5. resume 去重键必须含 seed（(mode,task,ep) 会撞不同轮次的同任务局）。
+6. **提示词里的 HP 一直是错的**（2026-12-24 发现并修复）：`render_observation` 读的是状态向量的第 9、10 槽（分数、HP），不是第 10、11 槽（HP、上限），所以每一步都显示 "HP: 0/16"。本报告所有 LLM 局都带着这条错误观测；已测任务里没有依赖 HP 的决策，已记的分数不受影响，但此后的局提示词不完全相同。回归测试 `tests/test_nethack_observation.py` 对着 NLE 自带的 `NLE_BL_*` 常量钉槽位。
+7. **任务配置的目标字符要对着实测的渲染核对**（见文末 WoD 的根因）：`probe_glyphs.py` 让替身回 `go`、看导航器找不找得到每个任务配置里的目标。
 
 ## 复现命令
 

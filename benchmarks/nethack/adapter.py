@@ -52,11 +52,14 @@ def render_observation(obs) -> dict:
     width = max((len(line) for line in lines), default=0)
     msg = bytes(obs["message"]).decode("ascii", errors="replace").rstrip("\x00")
     bl = obs["blstats"]
-    # blstats layout (NLE): [x,y,STR,DEX,CON,INT,WIS,CHA,score,HP,maxHP,...]
+    # blstats is NLE's NLE_BL_* vector: [x, y, STR25, STR125, DEX, CON, INT,
+    # WIS, CHA, score, HP, maxHP, depth, gold, ...]. HP is index 10. Until
+    # 2026-12-24 this read (9, 10) -- the score over the real HP -- so every
+    # prompt showed "HP: 0/16".
     return {
         "map": "\n".join(f"{line:<{width}}" for line in lines),
         "message": msg,
-        "hp": f"{bl[9]}/{bl[10]}",
+        "hp": f"{bl[10]}/{bl[11]}",
         "x": int(bl[0]), "y": int(bl[1]),
         "hunger": int(bl[21]) if len(bl) > 21 else -1,
     }

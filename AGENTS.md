@@ -44,7 +44,7 @@
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
 - **历史栈对照要核对步数上限**：tau2 的 `TextRunConfig.max_steps` 按**消息**计（agent 一条 + tool 一条算 2），被截断的局表现为"最后一条是 tool 消息、总消息数 ≈ 上限 + 2"。`948e25a` 及更早的 `run_dev.py` 把它写死为 50、不读 `SWAYBOT_MAX_STEPS`（10-26 的 `1e45403` 才接上环境变量；brain 自己的上限一直是 100）。2026-12-24 用旧栈做 airline 对照时踩了：旧栈在 50 条上限下跑，2 题被截断，与当前栈的 100 步不可比，白烧 22 局。检出历史提交做对照时，先看那个提交的 runner 怎么设 `max_steps`，对齐后再跑。
 - **网关会漂移**：同一份代码（`948e25a`）在 airline 上 10 月是 16/20，12-24 是 17.33/20（n=3）。跨月比较任何基准的分数之前，先用旧代码在当天重跑一次对照，否则会把漂移读成改动效果（2026-12-24 airline 的 +0.10 就差点被这样记下）。
-- 测试：在 py312 环境里跑，基线 **765 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **768 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。
@@ -57,6 +57,7 @@
 - **检查命令不要接管道再串提交**：`check && git commit` 这种链里，若 `check` 写成 `python3 scripts/check_ledger.py | tail -2`，失败会被 `tail` 的退出码掩盖，提交照常进行（2026-12-24 踩过：台账检查报"证据未入库"时提交已经发生）。要么先 `git add` 再检查，要么在链首 `set -o pipefail`，要么把检查单独跑、看结果再提交。台账证据必须在**同一个提交里**入库：先 `git add` 结果文件，再跑 `check_ledger.py`，再 `git commit`。
 - **无效局约定**：模型调用彻底失败时 `LLMBrain.think` 会把 `metadata["model_failed"]` 置为 True（`metadata["error"]` 在重试成功后不清除，不能作判据）。runner 遇到它应把该局记为 invalid：不计入分母，同 seed 重跑最多 2 次。tau3 的 `run_dev.py` / `run_full.py` 已实现（结果行里的 `model_failures` / `invalid`）。
 - **实验布局要可重放**：MiniHack 用 `make_env(task, seed=k)`——`env.reset(seed=)` 不控制 NetHack 引擎的随机数。tau3 的逐题结果文件必须入库。
+- **NetHack 提示词里的 HP 曾经恒为 `0/上限`（2026-12-24 修复）**：`render_observation` 把 NLE 状态向量的第 9、10 槽当成 HP 与上限，实际是 9 = 分数、10 = HP、11 = 上限（以库自带的 `NLE_BL_*` 常量为准）。此前所有 NetHack 局的提示词都带着这条错误观测；已测任务里没有依赖 HP 的决策，已记的分数不受影响，但此后的局与之前的提示词不完全相同。回归测试 `tests/test_nethack_observation.py` 直接对着库常量钉槽位。**改一个观测字段前后，同一条回放能逐步复现旧局**（`probe_wod.py` 的做法），这类错误才藏不住。
 
 ## 项目现状快照（2026-12-24）
 
