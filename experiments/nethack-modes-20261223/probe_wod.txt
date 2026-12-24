@@ -1,0 +1,132 @@
+
+== calc replay, config targeting 'M', seed 2400: 6 steps, success=False, total_reward=0.0; LLM calc episode on this seed: 6 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [3]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [1]  no minotaur in sight; exploring -- next step: east
+  navigator reasons over the whole episode: {'explore': 6}; steps on which 'H' was in the observation: 6/6
+
+== calc replay, config targeting 'M', seed 2401: 50 steps, success=False, total_reward=-0.43; LLM calc episode on this seed: 50 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [4]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [3]  no minotaur in sight; exploring -- next step: east
+   6  explore              1       [2]  no minotaur in sight; exploring -- next step: east
+   7  no_target            1       [1]  no reachable minotaur anywhere on the explored map; a semantic decision is needed (e.g. 
+      ... steps 8-49 all 'no_target'
+  navigator reasons over the whole episode: {'explore': 7, 'no_target': 43}; steps on which 'H' was in the observation: 50/50
+
+== calc replay, config targeting 'M', seed 2700: 6 steps, success=False, total_reward=0.0; LLM calc episode on this seed: 6 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [4]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [2]  no minotaur in sight; exploring -- next step: east
+  navigator reasons over the whole episode: {'explore': 6}; steps on which 'H' was in the observation: 6/6
+
+== calc replay, config targeting 'M', seed 2701: 50 steps, success=False, total_reward=-0.43; LLM calc episode on this seed: 50 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [4]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [3]  no minotaur in sight; exploring -- next step: east
+   6  explore              1       [2]  no minotaur in sight; exploring -- next step: east
+   7  no_target            1       [1]  no reachable minotaur anywhere on the explored map; a semantic decision is needed (e.g. 
+      ... steps 8-49 all 'no_target'
+  navigator reasons over the whole episode: {'explore': 7, 'no_target': 43}; steps on which 'H' was in the observation: 50/50
+
+== calc replay, config targeting 'M', seed 2702: 7 steps, success=False, total_reward=0.0; LLM calc episode on this seed: 7 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [4]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [3]  no minotaur in sight; exploring -- next step: east
+   6  explore              1       [1]  no minotaur in sight; exploring -- next step: east
+  navigator reasons over the whole episode: {'explore': 7}; steps on which 'H' was in the observation: 7/7
+
+== calc replay, config targeting 'M', seed 2703: 6 steps, success=False, total_reward=0.0; LLM calc episode on this seed: 6 steps, lost
+step  reason       H in view      dist  line shown to the model
+   0  explore              1       [8]  no minotaur in sight; exploring -- next step: east
+   1  explore              1       [7]  no minotaur in sight; exploring -- next step: east
+   2  explore              1       [6]  no minotaur in sight; exploring -- next step: east
+   3  explore              1       [5]  no minotaur in sight; exploring -- next step: east
+   4  explore              1       [4]  no minotaur in sight; exploring -- next step: east
+   5  explore              1       [3]  no minotaur in sight; exploring -- next step: east
+  navigator reasons over the whole episode: {'explore': 6}; steps on which 'H' was in the observation: 6/6
+
+== perception replay, same-seed control, seed 2400: 8 steps, success=True, total_reward=0.97 (recorded episode: 8 steps)
+step  answer                              H on map      dist
+   0  fallback:wait(no-dot:first-action)           1       [8]
+   1  east                                       1       [8]
+   2  east                                       1       [7]
+   3  east                                       1       [6]
+   4  east                                       1       [5]
+   5  zap                                        1       [3]
+   6  f                                          1       [3]
+   7  east                                       1       [3]
+
+== perception replay, same-seed control, seed 2401: 4 steps, success=True, total_reward=0.97 (recorded episode: 4 steps)
+step  answer                              H on map      dist
+   0  fallback:wait(no-dot:first-action)           1       [8]
+   1  zap                                        1       [8]
+   2  f                                          1       [8]
+   3  east                                       1       [8]
+
+== perception replay, seed replication, seed 2700: 4 steps, success=True, total_reward=0.98 (recorded episode: 4 steps)
+step  answer                              H on map      dist
+   0  east                                       1       [8]
+   1  zap                                        1       [7]
+   2  f                                          1       [7]
+   3  east                                       1       [7]
+
+== perception replay, seed replication, seed 2701: 12 steps, success=False, total_reward=-0.04 (recorded episode: 12 steps)
+step  answer                              H on map      dist
+   0  fallback:wait(no-dot:first-action)           1       [8]
+   1  east                                       1       [8]
+   2  east                                       1       [7]
+   3  fallback:wait(no-dot:first-action)           1       [6]
+   4  east                                       1       [6]
+   5  east                                       1       [5]
+   6  east                                       1       [4]
+   7  east                                       1       [3]
+   8  east                                       1       [2]
+   9  fallback:wait(no-dot:first-action)           1       [1]
+  10  fallback:wait(no-dot:first-action)           1       [1]
+  11  east                                       1       [1]
+
+== perception replay, seed replication, seed 2702: 6 steps, success=True, total_reward=0.97 (recorded episode: 6 steps)
+step  answer                              H on map      dist
+   0  fallback:wait(no-dot:first-action)           1       [8]
+   1  east                                       1       [8]
+   2  east                                       1       [7]
+   3  zap                                        1       [6]
+   4  f                                          1       [6]
+   5  east                                       1       [6]
+
+== perception replay, seed replication, seed 2703: 5 steps, success=True, total_reward=0.97 (recorded episode: 5 steps)
+step  answer                              H on map      dist
+   0  east                                       1       [8]
+   1  fallback:wait(no-dot:first-action)           1       [7]
+   2  zap                                        1       [7]
+   3  f                                          1       [7]
+   4  east                                       1       [7]
+
+== calc mode with the config targeting 'H' (the fix): harness line at step 0
+seed 2400: the minotaur 'H' is 8 east of you (8 steps away); next step: east
+seed 2401: the minotaur 'H' is 8 east of you (8 steps away); next step: east
+seed 2700: the minotaur 'H' is 8 east of you (8 steps away); next step: east
+seed 2701: the minotaur 'H' is 8 east of you (8 steps away); next step: east
+seed 2702: the minotaur 'H' is 8 east of you (8 steps away); next step: east
+seed 2703: the minotaur 'H' is 8 east of you (8 steps away); next step: east

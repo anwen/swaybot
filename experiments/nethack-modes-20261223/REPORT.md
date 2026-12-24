@@ -25,6 +25,9 @@
    **【编排者补充 2026-12-24：后两句被文末的同 seed 两模式对照收窄——
    物品链四族 perception@4096 同样 4/4，不是 calc 翻转的；WoD 上 calc 0/2
    对 perception 2/2（n=2），"最差打平"不成立。站得住的只有"Wield 上必要"。】**
+   **【再更正 2026-12-24：WoD 那一处是我方配置错误（任务配置找的字符写错，
+   牛头人是 `H` 不是 `M`），不是 calc 模式的代价；见文末"根因更正"。"没有在
+   对照任务上输给 perception"在剔除了这个错误之后重新成立。】**
 
 ## 预算账本（口径按编排者裁定：scripted 局不计入 84 上限）
 
@@ -85,7 +88,7 @@ MazeWalk-Mapped/MazeWalk-9x9 6/6、ClosedDoor 0/2。
 | Wear | **PASS** 2/2 | pickup→wear→槽位字母 |
 | PutOn | **PASS** 2/2 | pickup→put on→槽位字母 |
 | Read | **PASS** 2/2 | pickup→read→菜单槽位字母 |
-| WoD | census 0/2；机制可赢 | 离线 scripted 3 步（zap→f→east）2/2；LLM 局布局不同（M 未入视野即死亡） |
+| WoD | census 0/2；机制可赢 | 离线 scripted 3 步（zap→f→east）2/2；LLM 局布局不同（M 未入视野即死亡）【更正 2026-12-24："M 未入视野"不对——牛头人渲染为 `H`、一直在视野里，是配置找错了字符，见文末"根因更正"】 |
 | ClosedDoor | FAIL 0/4（1024+4096） | 模型 'open'×19 次正确，但 open→方向链未完成、'>' 未入视野（nav 前沿 2 步后死亡——harness 探索缺口） |
 | KeyRoom | FAIL 0/2（环境缺陷，见下） | 模型 48×'go' 未答 key 相位（1 次 pickup/1 次 apply 未接上） |
 | River | FAIL 0/2 scripted | 深水 '}' 阻断、不可达 |
@@ -194,6 +197,7 @@ $PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
 1. **物品链四族不需要 calc。** perception 在同 seed 下同样 4/4，胜局步数相当（Zap / Wear / Read 两模式都是 5–6 步；PutOn calc 5 步、perception 5–8 步），而且几乎每步解析成功（Zap / Wear / Read 零回退，PutOn 1 步）。TL;DR 第 1 条把 Zap / Wear / PutOn / Read 记作 calc 的"新增翻转"不成立：它们此前只在 @1024 的 calc 下测过，calc 在那里起的作用是替模型吸收空步（见"pilot@1024"），不是空间计算。
 2. **calc 相对 perception 的必要性只在 Wield 上有证据**（3/4 对 0/4）。Eat、Room-5x5、Corridor-R2 与上表六个打平的族，两模式逐 seed 结果相同；Corridor-R2 四局里胜的是同两个 seed。
 3. **calc 不是没有代价。** WoD 上 perception 4 步和 8 步通关，核心是 `zap` → `f` → `east`；calc 两局全败。步级日志里，calc 模式的模型几乎每步都回 `go`（seed 2400：6 步里 5 步；seed 2401：50 步里 42 步，另有 1 步 `open`、6 步空输出），一次 `zap` 也没发；导航器先 `explore`，随后 43 步停在 `no_target` 等待。日志能确定的是"模型把每一步都交给了导航器，导航器没有可去的目标"；"calc 模式的提示让模型不再自己出战术"是我对它的解释，没有单独验证。它是否与 CorridorBattle 的 pacifist 设定同一个缺口，也没有验证。
+   **【更正 2026-12-24（离线回放之后，见下面"根因更正"）：这条不成立。WoD 上 calc 全败的原因是任务配置找错了字符——牛头人渲染为 `H`，配置写的是 `M`——不是 calc 模式的代价。上面"解释"的那一句也错了：模型不是不出战术，而是在按规则等 harness 行报目标，而那一行因为配置错误永远报不出来。】**
 4. **ClosedDoor 两模式都 0/2。** perception 这边解析基本成功（120 步里 8 步 raw 为空），仍然走不到楼梯，缺口在导航器与表征（门后地图未知），换模式解决不了。
 
 对"能力窗口表"的影响：那张表是 calc 单模式的普查，PASS 判定不变；但其中 Zap / Wear / PutOn / Read / Room-Trap / MazeWalk-Mapped 六族的 PASS 不能记在 calc 头上，perception 自己也过。有同 seed 对照的现在是 13 族；没有对照的是 KeyRoom（环境缺陷，没跑）、River 与 CorridorBattle（只有 scripted 局）。
@@ -206,6 +210,23 @@ $PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
 - MazeWalk-9x9：calc 胜局数减 perception 胜局数 ≥ 3 记"calc 在该族必要"；1–2 记"未达阈值"；≤ 0 记"首测的差异未复现"。
 
 n 仍然很小，不宣称显著性。
+
+### 根因更正（2026-12-24，离线回放，零调用）：WoD 的 calc 全败是配置错误
+
+**上面"结果"第 3 条（"calc 不是没有代价"）不成立，更正如下。** `probe_wod.py`（输出 `probe_wod.txt`）把六局 calc 的 WoD（首测 seeds 2400–2401、复核 seeds 2700–2703）用一个每步都回 `go` 的替身离线重放。MiniHack 的布局与引擎随机数由构造 seed 钉住，六局的步数与导航器状态序列逐步一致（6 / 50 / 6 / 50 / 7 / 6 步）。
+
+- **牛头人在这个环境里渲染为 `H`（NetHack 的人形怪），`TASK_CONFIGS` 里写的是 `M`。** 六局的观测里每一步都有 `H`（距离 8 → 1，同一行正东），`M` 从未出现。
+- 导航器找的是 `M`，所以每一步都是 `explore`（或探索完之后的 `no_target`），给模型的那一行一直是 "no minotaur in sight; exploring -- next step: east"。
+- calc 模式不给模型看地图，任务规则又写的是"**harness 行里出现牛头人时**回 `zap`，否则回 `go`"。模型照规则等一个不可能到来的信号；导航器的探索正好带着它迎着 `H` 走，四局在距离 1 时被杀，两局贴脸之后等了 43 步到上限。
+- perception 的六局里 `H` 同样一直在地图上：5 局模型在它同排 3–8 格远时回 `zap` → `f` → `east` 打中；1 局（seed 2701）走到贴脸没有开火，被杀。
+- 把配置改成找 `H` 后，harness 行在第 0 步就是 "the minotaur 'H' is 8 east of you (8 steps away); next step: east"（六个 seed 相同）。配置已改（`run_modes.py`，带注释）。
+- 其余 18 个任务配置的目标字符用同样的办法核对过（`probe_glyphs.py` → `probe_glyphs.txt`：让替身回 `go`、看导航器找不找得到）：Wield、Eat、Room-5x5、Room-Trap、两个 MazeWalk、Zap、Wear、PutOn、Read、CorridorBattle、KeyRoom 的目标都被找到过；40 步内没找到的是 Corridor-R2、ClosedDoor、River、Quest-Easy（都是下楼梯 `>`，同字符在别的族上被找到过）、Sink（已知在这个构建里不渲染）和没有目标的 HideNSeek。只有 WoD 写错。
+
+所以 WoD 上 calc 0/6 说的是：**calc 模式下模型只有 harness 行这一条感知通道，配置一错它就完全没有兜底**。它不是"calc 模式本身有害"的证据，也不能拿来和 perception 比空间能力。上文能力窗口表里对 WoD 的注记"M 未入视野即死亡"同样不对。
+
+### 修复后的实测（预注册，开跑前写，2026-12-24）
+
+配置改成找 `H` 之后，calc 模式在 WoD 上跑 6 局：seeds 2400、2401、2700–2703（与上面六局相同的布局），每局 ≤60 步，`max_tokens=4096`，输出在 `control4096-fix/`。读法：calc 胜局数 ≥ 4 记"全败由 glyph 配置错误解释，修正后与 perception 的 5/6 相当"；2–3 记"配置错误只解释一部分，交接另有缺口"；≤ 1 记"修正后仍输，glyph 不是主因"。
 
 ## 给 BENCHES.md 的行建议（未采用——"对照 3/16 基线"与"18/20"两处见上面的核实；实际入账的行见 BENCHES.md）
 

@@ -310,12 +310,17 @@ TASK_CONFIGS = {
         ],
     },
     "MiniHack-WoD-Easy-Restricted-v0": {
-        "symbols": "M",
+        # the minotaur is a NetHack humanoid: the env renders it 'H'. This
+        # entry targeted 'M' until 2026-12-24, so the navigator never found
+        # the target, the harness line said "no minotaur in sight" while
+        # 'H' sat eight tiles down the row, and calc lost 0/6 on the family
+        # (probe_wod.py replays those episodes step by step).
+        "symbols": "H",
         "label": "minotaur",
-        "goal": "Zap the minotaur ('M') with the wand of death (auto-picked up) to win.",
+        "goal": "Zap the minotaur ('H') with the wand of death (auto-picked up) to win.",
         "semantic_rules": [
             "You already carry the wand of death (the spawn message showed its slot letter, e.g. 'f - an iridium wand.').",
-            "When you see the minotaur ('M') in the harness line, reply 'zap'.",
+            "When you see the minotaur ('H') in the harness line, reply 'zap'.",
             "When asked which item to zap, reply with the wand's inventory letter from the message (e.g. 'f').",
             "When asked 'In what direction?', reply with the direction toward the minotaur (the harness line tells you the next step).",
         ],
