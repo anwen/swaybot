@@ -28,6 +28,7 @@
 | `experiments/tau3-improve-20261024/PRODUCTCALC.md` | 产品选型/金额确定性计算器的可行性普查：12 道题的标准答案可被求解器精确复现，上界 +0.124 |
 | `experiments/tau3-judge-20261224/REPORT.md` | NL 评审故障的诊断、修复与对两轮 retail 历史轨迹的重评 |
 | `experiments/nethack-20261028/REPORT.md` | NetHack/MiniHack 泛化验证全记录（三臂、普查、三模式消融） |
+| `experiments/nethack-modes-20261223/REPORT.md` | NetHack 决策模式统一 runner 与确定性导航模块：@4096 三模式对照（同 seed 48 局）、机制族普查、环境缺陷清单（末尾的"编排者核实"更正了预算、pilot 数字与"窗口 3/16 → 11/16"的读法） |
 | `DEV_SESSION_ARCHIVE.md` | 早期开发会话存档 |
 
 ## 环境关键事实
@@ -40,7 +41,7 @@
 - ZCode 配置里的内置凭据是 `enc:` 加密值，实验脚本不读取它；脚本一律从 `.env` 读。
 - `TAU2_DATA_DIR` 必须在任何 tau2 import **之前**设置（坑过 run_full.py）。2026-12-24 又坑了 `pc_ab.py`：`benchmarks/tau3bench/__init__.py` 一导入就 `import tau2`，所以**任何 `benchmarks.tau3bench.*` 的导入都必须排在 `run_dev._setup()` 之后**（它负责设这个变量）；`--dry-run` 不走这条路，事前检查检不出来。症状是 tau2 回退到不存在的数据目录、任务表里没有我们的题号（`unknown task ids`），好在开跑前就退出、不消耗调用。已根治：包 `__init__` 在变量未设且 modelscope 快照存在时补默认值（`tests/test_tau3_data_dir.py`）；新 runner 仍建议在命令里显式设置。
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
-- 测试：在 py312 环境里跑，基线 **727 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **738 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。
@@ -62,10 +63,10 @@
   2. 已入库的实验数据文件里有约 960 处 `/Users/askender/...` 路径和少量内网 IP（证据文件），是否脱敏由用户决定。
 - tau3 banking_knowledge：全量 97 题有两次同口径单次——10-28 栈 **0.165**（16/97，台账正式行）与当前栈 `928151c` **0.155**（15/97，2026-12-24 重跑，零无效），逐题一致 82/97；盘上 7 次全量跑里只有 task_001 全过、66 题从未通过（`stability.py` 重算）。0.196 是折算值，**不得**与官方 pass^1 表比较（官方用户模拟器为 GPT-5.2-low，我方为 glm-5.3-flash）；airline 新基线：当前栈上重跑 3 次均值 **0.900**（18/17/19 题 / 20；21 是五次全败的稳定失败），比历史的两次 0.800 高约 2 题，**原因未归因**——用 10 月的栈（`948e25a`）今天重跑作对照，结果另记一行；**retail 的原始记录 0.450 / 0.550 不能当能力度量**（评审故障，见上面的"NL 评审陷阱"）；评审修复后对同批轨迹重评为 **0.650 / 0.700**（测量更正，不是新跑，`experiments/tau3-judge-20261224/`）；**retail 新基线：当前栈上重跑 3 次，均值 0.767（14–17/20，单次 sd 1.5 题）**，13 题三次全过、100 与 105 三次全败、5 题翻转；telecom 小样本满分。
 - **tau3 失败普查**（`experiments/tau3-improve-20261024/CENSUS.md`）：81 败中"参数组装"只是 20 题的唯一障碍；主导机制是所需工具/动作从未建立（58 题），失败集中在长任务（golden 动作 ≥9 的通过率 4%）；73 题在 8 次跑批里从未通过；两次完整 v7 跑总分相同但逐题一致率只有 85.6%。
-- **跨基准结论**：把不稳定的符号/空间计算交给确定性代码，模型负责语义决策。NetHack 上的可复现证据是 `benchmarks/nethack/navigation.py` 与 `experiments/nethack-modes-20261223/`（离线、零 LLM 调用，calc 模式 13 局全胜）。此前那份"7 步通关"的日志没有脚本，以新 runner 的结果为准。
-- **已被审计更正、不要再引用的旧结论**：Eat"修复后 8/8"（之后一次重跑是 0/4、1/4）；Corridor-R2"修复前 0/12"（实为 1/12）；机制族普查"4/17"（实为 16 族 3 PASS）；thinking"耗时 2.1 倍"（实为 1.34 倍）；2026-08-12 四行的分数（逐题重算为 0.25 / 0.30 / 0.55 / 0.20）；Wield"harness 算格子 7 步通关"（只有未入库的日志，不可复现）；"16.5 挤进官方表 frontier-high 邻居位置"（用户模拟器不同，不是同类比较，CAMPAIGN.md 已加限定）。详见 BENCHES.md 的更正标注与各 REPORT 末尾的更正小节。
+- **跨基准结论（已按实测收窄）**：空间计算放在确定性代码里、模型负责语义决策——这在**空间密集任务**上是必要的，在模型自己能导航的任务上不是必需。NetHack 上的 LLM 实测是 `experiments/nethack-modes-20261223/`（同 seed 的三模式对照，`max_tokens=4096`，48 局零无效）：Wield 上 calc 3/4 对 perception 0/4（perception 179 步解析成功仍输，是空间计算缺口）；Eat、Room-5x5 三模式都是 4/4，Corridor-R2 都是 2/4（布局主导）。离线、零调用的复现在 `benchmarks/nethack/navigation.py`（calc 模式 13 局全胜）。此前那份"7 步通关"的日志没有脚本，以新 runner 的结果为准。
+- **已被审计更正、不要再引用的旧结论**：Eat"修复后 8/8"（之后一次重跑是 0/4、1/4）；Corridor-R2"修复前 0/12"（实为 1/12）；机制族普查"4/17"（实为 16 族 3 PASS）；thinking"耗时 2.1 倍"（实为 1.34 倍）；2026-08-12 四行的分数（逐题重算为 0.25 / 0.30 / 0.55 / 0.20）；Wield"harness 算格子 7 步通关"（只有未入库的日志，不可复现）；"16.5 挤进官方表 frontier-high 邻居位置"（用户模拟器不同，不是同类比较，CAMPAIGN.md 已加限定）；NetHack"calc 把能力窗口从 3/16 扩到 11/16"（不是同口径比较：perception@4096 只测了 4 族、其中 3 族 perception 自己也过）与"1024 pilot 18/20 胜"（按入库数据是 17/20）。详见 BENCHES.md 的更正标注与各 REPORT 末尾的更正小节。
 - **tau3 调用守卫第 1 阶段**（`experiments/tau3-improve-20261024/GUARD.md`，默认关闭 `SWAYBOT_TAU3_CALL_GUARD`）：离线回放 97 题后上界大幅收窄——`ids` 开关 3 次拦截、0 误伤、够到 3 题；`names` 够到 9 题但所需工具 0 次在已知名单里（文档没检索到，被 A 类缺口压制）；`give` 的 17 次剥离里 14 次剥的是与 golden 一致的正确预填，且 7 道 extra_args 题全是 DB 计分，直接得分上界≈0。普查的"纯参数类 20 题 ≈ +0.21"里多数是"用会话里见过的真实 ID 挑错对象"，守卫按定义够不到。
-- 进行中（2026-12-24）：NetHack calc 模式实测（两臂 `max_tokens=4096` 重跑；LLM 局上限 84，含 1024 试点 20 局，零调用的脚本普查不计入）、产品计算器的 A/B（对照 vs 开，12 道严格题 + 5 道哨兵，上限 50 局 × ≤100 步；首次启动因导入顺序问题零消耗退出，已修，并在第 1 局前修订了哨兵规则，见 `PRODUCTCALC.md` §10）、airline 旧栈对照（10 月的栈 `948e25a` 今天在同 20 题上跑 3 次，查当前栈 +0.10 的来源）。已完成：retail 重跑 3 次（均值 0.767）、airline 重跑 3 次（均值 0.900，增益未归因）、banking 全量重跑（15/97 = 0.155，零无效，与 16/97 同一噪声带）、KB 信息保全 A/B（负结果）、产品计算器可行性普查、RSI 阶梯缩减设计 R（零结果，37/37 局）。这些目录/文件在对应分支合并前可能还不存在于 main。
+- 进行中（2026-12-24）：产品计算器的 A/B（对照 vs 开，12 道严格题 + 5 道哨兵，上限 50 局 × ≤100 步；首次启动因导入顺序问题零消耗退出，已修，并在第 1 局前修订了哨兵规则，见 `PRODUCTCALC.md` §10）、airline 旧栈对照（10 月的栈 `948e25a` 今天在同 20 题上跑 3 次，查当前栈 +0.10 的来源）。已完成：NetHack 三模式对照（LLM 实际 78 局，预算上限 84，余 6）、retail 重跑 3 次（均值 0.767）、airline 重跑 3 次（均值 0.900，增益未归因）、banking 全量重跑（15/97 = 0.155，零无效，与 16/97 同一噪声带）、KB 信息保全 A/B（负结果）、产品计算器可行性普查、RSI 阶梯缩减设计 R（零结果，37/37 局）。
 
 ## 授权与当前优先级
 
