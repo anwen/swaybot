@@ -1,0 +1,2398 @@
+{
+  "generated_by": "screen.py",
+  "task_universe": 97,
+  "switch_off_runs": [
+    "v7f",
+    "v7s",
+    "v100",
+    "cur"
+  ],
+  "near_miss_definition": "task fails in every defining run, but some failing episode with reward detail in the defining runs has a component at least half satisfied: DB state matched golden, or >= half the golden actions attempted (name match only, argument values not compared), or >= half the NL assertions met",
+  "near_miss_fraction": 0.5,
+  "runs": {
+    "v2": {
+      "files": [
+        "results-full-lane1-v2.jsonl",
+        "results-full-lane2-v2.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 3,
+      "transcript_episodes_with_detail": 0,
+      "transcript_tasks_with_detail": 0
+    },
+    "v4": {
+      "files": [
+        "results-full-lane1-v4.jsonl",
+        "results-full-lane2-v4.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 6,
+      "transcript_episodes_with_detail": 60,
+      "transcript_tasks_with_detail": 60
+    },
+    "v5": {
+      "files": [
+        "results-full-lane1-v5.jsonl",
+        "results-full-lane2-v5.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 8,
+      "transcript_episodes_with_detail": 62,
+      "transcript_tasks_with_detail": 62
+    },
+    "v7f": {
+      "files": [
+        "results-full-lane1-v7f.jsonl",
+        "results-full-lane2-v7f.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 16,
+      "transcript_episodes_with_detail": 38,
+      "transcript_tasks_with_detail": 38
+    },
+    "v7s": {
+      "files": [
+        "results-full-lane1-v7s.jsonl",
+        "results-full-lane2-v7s.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 16,
+      "transcript_episodes_with_detail": 38,
+      "transcript_tasks_with_detail": 38
+    },
+    "v100": {
+      "files": [
+        "results-full-lane1.jsonl",
+        "results-full-lane2.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 16,
+      "transcript_episodes_with_detail": 93,
+      "transcript_tasks_with_detail": 93
+    },
+    "cur": {
+      "files": [
+        "results-cur-bank-l1.jsonl",
+        "results-cur-bank-l2.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 15,
+      "transcript_episodes_with_detail": 92,
+      "transcript_tasks_with_detail": 92
+    },
+    "pc": {
+      "files": [
+        "results-pc-bank-l1.jsonl",
+        "results-pc-bank-l2.jsonl"
+      ],
+      "tasks_scored": 97,
+      "invalid_rows": 0,
+      "passes": 21,
+      "transcript_episodes_with_detail": 90,
+      "transcript_tasks_with_detail": 90
+    }
+  },
+  "per_task": [
+    {
+      "task": "task_001",
+      "passes": {
+        "v2": true,
+        "v4": true,
+        "v5": true,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 4,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_002",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": true,
+        "v7f": true,
+        "v7s": true,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_003",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_004",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 3,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_005",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 3,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_006",
+      "passes": {
+        "v2": true,
+        "v4": true,
+        "v5": true,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_007",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": false,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 3,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_008",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": true,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_010",
+      "passes": {
+        "v2": true,
+        "v4": true,
+        "v5": true,
+        "v7f": false,
+        "v7s": true,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_012",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": true,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_014",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": true,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_015",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_016",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": true,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_017",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": true,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_018",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_019",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_020",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_021",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_022",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_023",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_024",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "b"
+      ]
+    },
+    {
+      "task": "task_025",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": true,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_026",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_027",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_028",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_029",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_031",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_032",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": true,
+        "v7f": true,
+        "v7s": false,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 3,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_033",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 3,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_034",
+      "passes": {
+        "v2": false,
+        "v4": true,
+        "v5": true,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 4,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_035",
+      "passes": {
+        "v2": false,
+        "v4": true,
+        "v5": true,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 4,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_036",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_037",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_038",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_039",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_040",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_041",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_043",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_044",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_045",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_046",
+      "passes": {
+        "v2": false,
+        "v4": true,
+        "v5": true,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_047",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_048",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_049",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_050",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": false,
+        "v100": true,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_051",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_052",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_053",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_054",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_055",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_056",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_057",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_058",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_059",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_060",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_061",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_062",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_063",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_064",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_065",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_066",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_067",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_068",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_069",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_070",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_071",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_072",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_073",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_074",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_075",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": true,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_076",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": true,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 4,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_077",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_078",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_079",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_080",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_081",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_082",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_083",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_084",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_085",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_086",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_087",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_088",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_089",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_090",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_091",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_092",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_093",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_094",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": true,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_095",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": true,
+        "v100": false,
+        "cur": true,
+        "pc": true
+      },
+      "switch_off_total": 2,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_096",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_097",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": true,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_098",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": true,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 1,
+      "in_screens": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_099",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 0,
+      "in_screens": []
+    },
+    {
+      "task": "task_100",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": true
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    },
+    {
+      "task": "task_101",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "task": "task_102",
+      "passes": {
+        "v2": false,
+        "v4": false,
+        "v5": false,
+        "v7f": false,
+        "v7s": false,
+        "v100": false,
+        "cur": false,
+        "pc": false
+      },
+      "switch_off_total": 0,
+      "in_screens": [
+        "c"
+      ]
+    }
+  ],
+  "screens": {
+    "a": {
+      "definition": "passed at least once in the switch-off runs (v7f,v7s,v100,cur)",
+      "size": 31,
+      "tasks": [
+        "task_001",
+        "task_002",
+        "task_003",
+        "task_004",
+        "task_005",
+        "task_006",
+        "task_007",
+        "task_008",
+        "task_010",
+        "task_012",
+        "task_014",
+        "task_015",
+        "task_016",
+        "task_017",
+        "task_025",
+        "task_032",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_036",
+        "task_037",
+        "task_046",
+        "task_050",
+        "task_051",
+        "task_075",
+        "task_076",
+        "task_093",
+        "task_094",
+        "task_095",
+        "task_097",
+        "task_098"
+      ],
+      "added_vs_a": [],
+      "near_miss_computed_from": null,
+      "episodes_saved": "66/97",
+      "episodes_saved_fraction": 0.6804123711340206,
+      "per_run_on_screen_passes": {
+        "v7f": 16,
+        "v7s": 16,
+        "v100": 16,
+        "cur": 15
+      }
+    },
+    "b": {
+      "definition": "(a) plus the 12 strict product-calc tasks",
+      "size": 35,
+      "tasks": [
+        "task_001",
+        "task_002",
+        "task_003",
+        "task_004",
+        "task_005",
+        "task_006",
+        "task_007",
+        "task_008",
+        "task_010",
+        "task_012",
+        "task_014",
+        "task_015",
+        "task_016",
+        "task_017",
+        "task_024",
+        "task_025",
+        "task_032",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_036",
+        "task_037",
+        "task_046",
+        "task_050",
+        "task_051",
+        "task_072",
+        "task_073",
+        "task_075",
+        "task_076",
+        "task_093",
+        "task_094",
+        "task_095",
+        "task_097",
+        "task_098",
+        "task_101"
+      ],
+      "added_vs_a": [
+        "task_024",
+        "task_072",
+        "task_073",
+        "task_101"
+      ],
+      "near_miss_computed_from": null,
+      "episodes_saved": "62/97",
+      "episodes_saved_fraction": 0.6391752577319587,
+      "per_run_on_screen_passes": {
+        "v7f": 16,
+        "v7s": 16,
+        "v100": 16,
+        "cur": 15
+      }
+    },
+    "c": {
+      "definition": "(a) plus near-miss tasks; task fails in every defining run, but some failing episode with reward detail in the defining runs has a component at least half satisfied: DB state matched golden, or >= half the golden actions attempted (name match only, argument values not compared), or >= half the NL assertions met",
+      "size": 61,
+      "tasks": [
+        "task_001",
+        "task_002",
+        "task_003",
+        "task_004",
+        "task_005",
+        "task_006",
+        "task_007",
+        "task_008",
+        "task_010",
+        "task_012",
+        "task_014",
+        "task_015",
+        "task_016",
+        "task_017",
+        "task_021",
+        "task_023",
+        "task_025",
+        "task_031",
+        "task_032",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_036",
+        "task_037",
+        "task_038",
+        "task_043",
+        "task_044",
+        "task_045",
+        "task_046",
+        "task_050",
+        "task_051",
+        "task_052",
+        "task_053",
+        "task_054",
+        "task_057",
+        "task_060",
+        "task_061",
+        "task_062",
+        "task_072",
+        "task_073",
+        "task_074",
+        "task_075",
+        "task_076",
+        "task_078",
+        "task_083",
+        "task_084",
+        "task_085",
+        "task_088",
+        "task_089",
+        "task_090",
+        "task_091",
+        "task_092",
+        "task_093",
+        "task_094",
+        "task_095",
+        "task_096",
+        "task_097",
+        "task_098",
+        "task_100",
+        "task_101",
+        "task_102"
+      ],
+      "added_vs_a": [
+        "task_021",
+        "task_023",
+        "task_031",
+        "task_038",
+        "task_043",
+        "task_044",
+        "task_045",
+        "task_052",
+        "task_053",
+        "task_054",
+        "task_057",
+        "task_060",
+        "task_061",
+        "task_062",
+        "task_072",
+        "task_073",
+        "task_074",
+        "task_078",
+        "task_083",
+        "task_084",
+        "task_085",
+        "task_088",
+        "task_089",
+        "task_090",
+        "task_091",
+        "task_092",
+        "task_096",
+        "task_100",
+        "task_101",
+        "task_102"
+      ],
+      "near_miss_computed_from": [
+        "v7f",
+        "v7s",
+        "v100",
+        "cur"
+      ],
+      "episodes_saved": "36/97",
+      "episodes_saved_fraction": 0.3711340206185567,
+      "per_run_on_screen_passes": {
+        "v7f": 16,
+        "v7s": 16,
+        "v100": 16,
+        "cur": 15
+      }
+    }
+  },
+  "leave_one_run_out": {
+    "v7f": {
+      "defining_runs": [
+        "v7s",
+        "v100",
+        "cur"
+      ],
+      "held_passes": [
+        "task_001",
+        "task_002",
+        "task_003",
+        "task_004",
+        "task_005",
+        "task_007",
+        "task_015",
+        "task_032",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_036",
+        "task_050",
+        "task_076",
+        "task_094",
+        "task_098"
+      ],
+      "a": {
+        "size": 28,
+        "inside": [
+          "task_001",
+          "task_002",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_015",
+          "task_032",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_050",
+          "task_076",
+          "task_094"
+        ],
+        "outside_new_passers": [
+          "task_003",
+          "task_036",
+          "task_098"
+        ]
+      },
+      "c": {
+        "size": 60,
+        "inside": [
+          "task_001",
+          "task_002",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_015",
+          "task_032",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_036",
+          "task_050",
+          "task_076",
+          "task_094",
+          "task_098"
+        ],
+        "outside_new_passers": [
+          "task_003"
+        ]
+      },
+      "detail_tasks_of_defining": 94
+    },
+    "v7s": {
+      "defining_runs": [
+        "v7f",
+        "v100",
+        "cur"
+      ],
+      "held_passes": [
+        "task_001",
+        "task_002",
+        "task_004",
+        "task_005",
+        "task_008",
+        "task_010",
+        "task_015",
+        "task_016",
+        "task_017",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_075",
+        "task_076",
+        "task_094",
+        "task_095"
+      ],
+      "a": {
+        "size": 29,
+        "inside": [
+          "task_001",
+          "task_002",
+          "task_004",
+          "task_005",
+          "task_010",
+          "task_015",
+          "task_016",
+          "task_017",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_076",
+          "task_094",
+          "task_095"
+        ],
+        "outside_new_passers": [
+          "task_008",
+          "task_075"
+        ]
+      },
+      "c": {
+        "size": 61,
+        "inside": [
+          "task_001",
+          "task_002",
+          "task_004",
+          "task_005",
+          "task_008",
+          "task_010",
+          "task_015",
+          "task_016",
+          "task_017",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_075",
+          "task_076",
+          "task_094",
+          "task_095"
+        ],
+        "outside_new_passers": []
+      },
+      "detail_tasks_of_defining": 94
+    },
+    "v100": {
+      "defining_runs": [
+        "v7f",
+        "v7s",
+        "cur"
+      ],
+      "held_passes": [
+        "task_001",
+        "task_004",
+        "task_005",
+        "task_007",
+        "task_010",
+        "task_012",
+        "task_014",
+        "task_016",
+        "task_017",
+        "task_025",
+        "task_032",
+        "task_034",
+        "task_035",
+        "task_037",
+        "task_050",
+        "task_076"
+      ],
+      "a": {
+        "size": 29,
+        "inside": [
+          "task_001",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_010",
+          "task_012",
+          "task_016",
+          "task_017",
+          "task_032",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_050",
+          "task_076"
+        ],
+        "outside_new_passers": [
+          "task_014",
+          "task_025"
+        ]
+      },
+      "c": {
+        "size": 53,
+        "inside": [
+          "task_001",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_010",
+          "task_012",
+          "task_014",
+          "task_016",
+          "task_017",
+          "task_032",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_050",
+          "task_076"
+        ],
+        "outside_new_passers": [
+          "task_025"
+        ]
+      },
+      "detail_tasks_of_defining": 92
+    },
+    "cur": {
+      "defining_runs": [
+        "v7f",
+        "v7s",
+        "v100"
+      ],
+      "held_passes": [
+        "task_001",
+        "task_006",
+        "task_007",
+        "task_012",
+        "task_032",
+        "task_033",
+        "task_034",
+        "task_035",
+        "task_037",
+        "task_046",
+        "task_051",
+        "task_076",
+        "task_093",
+        "task_095",
+        "task_097"
+      ],
+      "a": {
+        "size": 26,
+        "inside": [
+          "task_001",
+          "task_007",
+          "task_012",
+          "task_032",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_076",
+          "task_095"
+        ],
+        "outside_new_passers": [
+          "task_006",
+          "task_046",
+          "task_051",
+          "task_093",
+          "task_097"
+        ]
+      },
+      "c": {
+        "size": 58,
+        "inside": [
+          "task_001",
+          "task_007",
+          "task_012",
+          "task_032",
+          "task_033",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_046",
+          "task_051",
+          "task_076",
+          "task_093",
+          "task_095",
+          "task_097"
+        ],
+        "outside_new_passers": [
+          "task_006"
+        ]
+      },
+      "detail_tasks_of_defining": 93
+    },
+    "pc": {
+      "defining_runs": [
+        "v7f",
+        "v7s",
+        "v100",
+        "cur"
+      ],
+      "held_passes": [
+        "task_001",
+        "task_004",
+        "task_005",
+        "task_007",
+        "task_010",
+        "task_016",
+        "task_017",
+        "task_024",
+        "task_032",
+        "task_034",
+        "task_035",
+        "task_037",
+        "task_050",
+        "task_052",
+        "task_075",
+        "task_076",
+        "task_094",
+        "task_095",
+        "task_096",
+        "task_099",
+        "task_100"
+      ],
+      "a": {
+        "size": 31,
+        "inside": [
+          "task_001",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_010",
+          "task_016",
+          "task_017",
+          "task_032",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_050",
+          "task_075",
+          "task_076",
+          "task_094",
+          "task_095"
+        ],
+        "outside_new_passers": [
+          "task_024",
+          "task_052",
+          "task_096",
+          "task_099",
+          "task_100"
+        ]
+      },
+      "c": {
+        "size": 61,
+        "inside": [
+          "task_001",
+          "task_004",
+          "task_005",
+          "task_007",
+          "task_010",
+          "task_016",
+          "task_017",
+          "task_032",
+          "task_034",
+          "task_035",
+          "task_037",
+          "task_050",
+          "task_052",
+          "task_075",
+          "task_076",
+          "task_094",
+          "task_095",
+          "task_096",
+          "task_100"
+        ],
+        "outside_new_passers": [
+          "task_024",
+          "task_099"
+        ]
+      },
+      "detail_tasks_of_defining": 94
+    }
+  },
+  "noise": {
+    "full_run_totals": {
+      "v7f": 16,
+      "v7s": 16,
+      "v100": 16,
+      "cur": 15
+    },
+    "full_run": {
+      "mean": 15.75,
+      "sd_sample": 0.5,
+      "n": 4
+    },
+    "screen_a_on_screen_passes": {
+      "v7f": 16,
+      "v7s": 16,
+      "v100": 16,
+      "cur": 15
+    },
+    "screen_a": {
+      "mean": 15.75,
+      "sd_sample": 0.5,
+      "n": 4
+    },
+    "screen_b_on_screen_passes": {
+      "v7f": 16,
+      "v7s": 16,
+      "v100": 16,
+      "cur": 15
+    },
+    "screen_b": {
+      "mean": 15.75,
+      "sd_sample": 0.5,
+      "n": 4
+    },
+    "screen_c_on_screen_passes": {
+      "v7f": 16,
+      "v7s": 16,
+      "v100": 16,
+      "cur": 15
+    },
+    "screen_c": {
+      "mean": 15.75,
+      "sd_sample": 0.5,
+      "n": 4
+    }
+  },
+  "pooled_blind_spots": {
+    "a": {
+      "held_out_passes": 84,
+      "outside": 17,
+      "outside_fraction": 0.20238095238095238
+    },
+    "c": {
+      "held_out_passes": 84,
+      "outside": 5,
+      "outside_fraction": 0.05952380952380952
+    }
+  }
+}
