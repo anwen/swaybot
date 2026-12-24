@@ -22,6 +22,9 @@
    （Wield 判别），但在导航可自行完成的任务上模型 4096 下已能独算；
    calc 模式没有在对照任务上输给 perception（最差打平），同时把
    单目标语义链任务全部翻转为稳定通关。
+   **【编排者补充 2026-12-24：后两句被文末的同 seed 两模式对照收窄——
+   物品链四族 perception@4096 同样 4/4，不是 calc 翻转的；WoD 上 calc 0/2
+   对 perception 2/2（n=2），"最差打平"不成立。站得住的只有"Wield 上必要"。】**
 
 ## 预算账本（口径按编排者裁定：scripted 局不计入 84 上限）
 
@@ -167,6 +170,42 @@ $PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
 - 共 48 局，每局 ≤60 步。
 
 读法（按族，不做汇总"窗口"）：calc 胜局数减 perception 胜局数 ≥ 2 记"calc 在该族必要"；两模式都接近全胜记"模型 4096 下自己能做"；都全败记"两模式都解决不了"。n=2 或 4，不宣称显著性。
+
+### 结果（2026-12-24；48 局，零无效，`max_tokens` 全 4096，每局 ≤60 步）
+
+新跑的 48 局是 48 个不同的（任务, 模式, seed），`model_failed_steps` 合计 0。证据：`control4096/results-modes.jsonl`（局）与 `control4096/steps-modes.jsonl`（476 步），运行日志 `control4096-itemchains.log` / `control4096-nav.log` / `control4096-failures.log`。下表里 ClosedDoor / WoD 的 calc 两行取自上文普查的 @4096 局（seeds 2400–2401，`results-modes.jsonl`），不是本次新跑。
+
+| 族 | seeds | calc | perception | 读法 |
+|---|---|---|---|---|
+| Zap-Fixed | 2600–2603 | 4/4 | 4/4 | 模型 4096 下自己能做 |
+| Wear-Fixed | 2600–2603 | 4/4 | 4/4 | 同上 |
+| PutOn-Fixed | 2600–2603 | 4/4 | 4/4 | 同上 |
+| Read-Fixed | 2600–2603 | 4/4 | 4/4 | 同上 |
+| Room-Trap-5x5 | 2600–2601 | 2/2 | 2/2 | 同上 |
+| MazeWalk-Mapped-9x9 | 2600–2601 | 2/2 | 2/2 | 同上 |
+| MazeWalk-9x9 | 2600–2601 | 2/2 | 1/2 | 差 +1，未达阈值（n=2） |
+| ClosedDoor | 2400–2401 | 0/2 | 0/2 | 两模式都解决不了 |
+| WoD-Easy-Restricted | 2400–2401 | 0/2 | 2/2 | perception 全胜、calc 全败，差 −2（n=2） |
+
+预注册的读法只给"calc 占优"的那一头定了阈值，没有给 WoD 这种"perception 胜、calc 败"命名。它就是"calc 必要"的镜像，照实记在表里，同样不宣称显著性。
+
+**把两次对照合起来看**（13 族、42 对同 seed 局，全部 @4096；`results-modes.jsonl` 的 2300–2303 段加上表）：calc 35 胜、perception 33 胜，42 对里 36 对结果相同。不同的 6 对是 Wield 三对（只有 calc 胜）、WoD 两对（只有 perception 胜）、MazeWalk-9x9 一对（只有 calc 胜）。
+
+1. **物品链四族不需要 calc。** perception 在同 seed 下同样 4/4，胜局步数相当（Zap / Wear / Read 两模式都是 5–6 步；PutOn calc 5 步、perception 5–8 步），而且几乎每步解析成功（Zap / Wear / Read 零回退，PutOn 1 步）。TL;DR 第 1 条把 Zap / Wear / PutOn / Read 记作 calc 的"新增翻转"不成立：它们此前只在 @1024 的 calc 下测过，calc 在那里起的作用是替模型吸收空步（见"pilot@1024"），不是空间计算。
+2. **calc 相对 perception 的必要性只在 Wield 上有证据**（3/4 对 0/4）。Eat、Room-5x5、Corridor-R2 与上表六个打平的族，两模式逐 seed 结果相同；Corridor-R2 四局里胜的是同两个 seed。
+3. **calc 不是没有代价。** WoD 上 perception 4 步和 8 步通关，核心是 `zap` → `f` → `east`；calc 两局全败。步级日志里，calc 模式的模型几乎每步都回 `go`（seed 2400：6 步里 5 步；seed 2401：50 步里 42 步，另有 1 步 `open`、6 步空输出），一次 `zap` 也没发；导航器先 `explore`，随后 43 步停在 `no_target` 等待。日志能确定的是"模型把每一步都交给了导航器，导航器没有可去的目标"；"calc 模式的提示让模型不再自己出战术"是我对它的解释，没有单独验证。它是否与 CorridorBattle 的 pacifist 设定同一个缺口，也没有验证。
+4. **ClosedDoor 两模式都 0/2。** perception 这边解析基本成功（120 步里 8 步 raw 为空），仍然走不到楼梯，缺口在导航器与表征（门后地图未知），换模式解决不了。
+
+对"能力窗口表"的影响：那张表是 calc 单模式的普查，PASS 判定不变；但其中 Zap / Wear / PutOn / Read / Room-Trap / MazeWalk-Mapped 六族的 PASS 不能记在 calc 头上，perception 自己也过。有同 seed 对照的现在是 13 族；没有对照的是 KeyRoom（环境缺陷，没跑）、River 与 CorridorBattle（只有 scripted 局）。
+
+### 加 seed 复核（预注册，开跑前写，2026-12-24）
+
+上表只有两处模式间差异——WoD（perception 2/2 对 calc 0/2）与 MazeWalk-9x9（calc 多 1 胜），都只有 n=2。在 seeds 2700–2703 上给这两族各补 4 对：16 局，每局 ≤60 步，`max_tokens=4096`，输出在 `control4096-rep/`。读法与首测合并，每族 6 对，无效局不计：
+
+- WoD：perception 胜局数减 calc 胜局数 ≥ 4 记"calc 在该族有害，复核成立"；2–3 记"方向保持，未达阈值"；≤ 1 记"首测的差异未复现"。
+- MazeWalk-9x9：calc 胜局数减 perception 胜局数 ≥ 3 记"calc 在该族必要"；1–2 记"未达阈值"；≤ 0 记"首测的差异未复现"。
+
+n 仍然很小，不宣称显著性。
 
 ## 给 BENCHES.md 的行建议（未采用——"对照 3/16 基线"与"18/20"两处见上面的核实；实际入账的行见 BENCHES.md）
 
