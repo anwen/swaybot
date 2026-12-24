@@ -1,0 +1,34 @@
+{"task": "task_002", "reward": 1.0, "seconds": 49.2, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_002", "reward": 1.0, "seconds": 58.4, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_003", "reward": 1.0, "seconds": 40.0, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_003", "reward": 0.0, "seconds": 42.4, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_024", "reward": 0.0, "seconds": 142.4, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_024", "reward": 1.0, "seconds": 116.4, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_075", "reward": 0.0, "seconds": 101.2, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_075", "reward": 0.0, "seconds": 195.1, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_098", "reward": 0.0, "seconds": 116.8, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_098", "reward": 0.0, "seconds": 102.5, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_101", "reward": 0.0, "seconds": 185.5, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 5}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_101", "reward": 0.0, "seconds": 113.6, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_072", "reward": 0.0, "seconds": 135.1, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_072", "reward": 0.0, "seconds": 127.0, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_073", "reward": 0.0, "seconds": 126.6, "model_failures": 0, "invalid": false, "arm": "B", "switches": "on", "attempt": 1, "product_calc_calls": {}, "calc_not_called": true}
+{"task": "task_073", "reward": 0.0, "seconds": 131.5, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_093", "reward": 0.0, "seconds": 123.9, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_093", "reward": 1.0, "seconds": 59.6, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_094", "reward": 1.0, "seconds": 57.2, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 2}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_094", "reward": 0.0, "seconds": 55.4, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_095", "reward": 0.0, "seconds": 84.1, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_095", "reward": 1.0, "seconds": 66.8, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_097", "reward": 0.0, "seconds": 107.0, "model_failures": 0, "invalid": false, "product_calc_calls": {"compute_amount": 4}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_097", "reward": 0.0, "seconds": 196.7, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_001", "reward": 1.0, "seconds": 23.9, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_001", "reward": 1.0, "seconds": 32.8, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_007", "reward": 1.0, "seconds": 47.6, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_007", "reward": 1.0, "seconds": 63.6, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_025", "reward": 0.0, "seconds": 96.8, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_025", "reward": 1.0, "seconds": 132.5, "model_failures": 0, "invalid": false, "product_calc_calls": {"compare_products": 1}, "arm": "B", "switches": "on", "attempt": 1}
+{"task": "task_016", "reward": 0.0, "seconds": 56.1, "model_failures": 0, "invalid": false, "arm": "B", "switches": "on", "attempt": 1, "product_calc_calls": {}, "calc_not_called": true}
+{"task": "task_016", "reward": 1.0, "seconds": 125.3, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_050", "reward": 1.0, "seconds": 45.0, "model_failures": 0, "invalid": false, "arm": "A", "switches": "", "attempt": 1, "product_calc_calls": {}}
+{"task": "task_050", "reward": 1.0, "seconds": 50.2, "model_failures": 0, "invalid": false, "arm": "B", "switches": "on", "attempt": 1, "product_calc_calls": {}, "calc_not_called": true}
