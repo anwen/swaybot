@@ -16,7 +16,8 @@ The full result text stays in the transcript. The 097 file also carries
 ``run`` (r1 / r2 / r3).
 
 Written next to this script:
-  results-pc-bank-helper.jsonl       from pc-bank-l1, pc-bank-l2  (switch-on full run)
+  results-pc-bank-helper.jsonl       from pc-bank-l1, pc-bank-l2  (switch-on full run 1)
+  results-pc2-bank-helper.jsonl      from pc2-bank-l1, pc2-bank-l2 (switch-on full run 2)
   results-pc-strict-on-helper.jsonl  from pc-strict-on            (strict-task rerun)
   results-pc097v2-helper.jsonl       from pc097v2-r1, r2, r3      (after the rounding fix)
 
@@ -34,6 +35,7 @@ TRANSCRIPTS = HERE / "transcripts"
 # output file -> (transcript subdirectories, whether to add a ``run`` column)
 SPECS = [
     ("results-pc-bank-helper.jsonl", ["pc-bank-l1", "pc-bank-l2"], False),
+    ("results-pc2-bank-helper.jsonl", ["pc2-bank-l1", "pc2-bank-l2"], False),
     ("results-pc-strict-on-helper.jsonl", ["pc-strict-on"], False),
     ("results-pc097v2-helper.jsonl", ["pc097v2-r1", "pc097v2-r2", "pc097v2-r3"], True),
 ]
