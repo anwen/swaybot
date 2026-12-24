@@ -44,7 +44,7 @@
 - minihack 环境需要 `setuptools<81`（否则缺 `pkg_resources`）。
 - **历史栈对照要核对步数上限**：tau2 的 `TextRunConfig.max_steps` 按**消息**计（agent 一条 + tool 一条算 2），被截断的局表现为"最后一条是 tool 消息、总消息数 ≈ 上限 + 2"。`948e25a` 及更早的 `run_dev.py` 把它写死为 50、不读 `SWAYBOT_MAX_STEPS`（10-26 的 `1e45403` 才接上环境变量；brain 自己的上限一直是 100）。2026-12-24 用旧栈做 airline 对照时踩了：旧栈在 50 条上限下跑，2 题被截断，与当前栈的 100 步不可比，白烧 22 局。检出历史提交做对照时，先看那个提交的 runner 怎么设 `max_steps`，对齐后再跑。
 - **网关会漂移**：同一份代码（`948e25a`）在 airline 上 10 月是 16/20，12-24 是 17.33/20（n=3）。跨月比较任何基准的分数之前，先用旧代码在当天重跑一次对照，否则会把漂移读成改动效果（2026-12-24 airline 的 +0.10 就差点被这样记下）。
-- 测试：在 py312 环境里跑，基线 **768 passed**（2026-12-24）。命令：
+- 测试：在 py312 环境里跑，基线 **776 passed**（2026-12-24）。命令：
   `TAU2_DATA_DIR="$HOME/.cache/modelscope/datasets/evalscope--tau3-bench-data/snapshots/master" /opt/homebrew/Caskroom/miniforge/base/envs/py312/bin/python -m pytest -q`
   实验依赖（tau2 / minihack / litellm / ruff）只装在这个 py312 环境里；仓库内的 `.venv` 缺这些包，在那里跑时 tau3 相关测试会因 ImportError 失败，属于环境差异而非回归。
 - **账户级限流（2026-12-23 实测）**：bigmodel 编程套餐端点限流时返回 HTTP 429 + 体码 `1302`。它是账户级的——单条实验线时约一半请求被限，11 个子代理并发时达到 100%，所以并发代理保持在 5 个左右。模型层 `OpenAIModel` 原先对 429 重试 3 次、约 7 秒后**静默返回 None**，agent 随即走回退动作，实验数据会被悄悄污染（已修：`swaybot/models.py` 现在对限流专用重试 5 次、退避 2/4/8/16/30 秒，发 `model.rate_limited` / `model.rate_limit_exhausted` 事件，用尽后由 `model_failed` 标记把该局判无效）。
