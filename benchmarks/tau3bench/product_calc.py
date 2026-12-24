@@ -1523,21 +1523,39 @@ def _compute(args: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 PRODUCT_CALC_COUNTS: dict[str, dict[str, int]] = {}
+# per task: what the model asked the helper and what it was told back
+PRODUCT_CALC_LOG: dict[str, list[dict]] = {}
+MAX_LOG_ENTRIES = 2 * MAX_CALLS_PER_EPISODE  # safety bound only
 
 
-def record_calc_event(task_id: str, tool: str, **detail) -> None:
-    """Count one helper call for *task_id* (runner takes the counts later)."""
+def record_calc_event(task_id: str, tool: str, *, args: dict | None = None,
+                      result: str | None = None, **detail) -> None:
+    """Count one helper call for *task_id* (runner takes the counts later).
+
+    The call's arguments and the helper's answer are kept per task too
+    (:func:`take_product_calc_log`), because the counts alone cannot tell
+    "never called" from "called, answered, ignored". They stay out of the
+    event log: the answer text runs to kilobytes.
+    """
     from swaybot.logging import log_event
 
     key = task_id or "<unknown>"
     slot = PRODUCT_CALC_COUNTS.setdefault(key, {})
     slot[tool] = slot.get(tool, 0) + 1
     log_event("tau3.product_calc", task=key, tool=tool, **detail)
+    log = PRODUCT_CALC_LOG.setdefault(key, [])
+    if len(log) < MAX_LOG_ENTRIES:
+        log.append({"tool": tool, "args": args, "result": result, **detail})
 
 
 def take_product_calc_counts(task_id: str = "") -> dict[str, int]:
     """Return and reset the helper-call counts for *task_id* (runner-side)."""
     return PRODUCT_CALC_COUNTS.pop(task_id or "<unknown>", {})
+
+
+def take_product_calc_log(task_id: str = "") -> list[dict]:
+    """Return and reset the helper-call records (args + answer) for *task_id*."""
+    return PRODUCT_CALC_LOG.pop(task_id or "<unknown>", [])
 
 
 def is_helper_tool(name: str) -> bool:

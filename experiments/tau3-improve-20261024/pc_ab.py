@@ -217,7 +217,9 @@ def run_episodes(plan: list[dict]) -> None:
     (make_config, run_single_task, tasks, set_current_task,
      take_model_failures, take_guard_counts, take_judge_failures,
      take_kb_preserve_counts) = run_dev._setup(DOMAIN, RETRIEVAL)
-    from benchmarks.tau3bench.product_calc import take_product_calc_counts
+    from benchmarks.tau3bench.product_calc import (
+        take_product_calc_counts, take_product_calc_log,
+    )
     prior_switch = os.environ.get(product_calc_env())
 
     unknown = [t for t in {ep["task"] for ep in plan} if t not in tasks]
@@ -255,6 +257,9 @@ def run_episodes(plan: list[dict]) -> None:
                     "product_calc_calls": calc_counts,
                     "reward_info": run_dev._dump_reward_info(info),
                     "messages": run_dev._dump_messages(result),
+                    # helper args + answers: the brain-side exchange never
+                    # reaches tau2, so this is the only transcript trace of it
+                    "product_calc_log": take_product_calc_log(task),
                 }
                 row = build_row(
                     task=task, arm=arm, attempt=attempt, reward=reward,
@@ -277,6 +282,7 @@ def run_episodes(plan: list[dict]) -> None:
                     "judge_failures": judge_failures,
                     "product_calc_calls": calc_counts,
                     "error": f"{type(exc).__name__}: {exc}", "messages": [],
+                    "product_calc_log": take_product_calc_log(task),
                 }
                 row = build_row(
                     task=task, arm=arm, attempt=attempt, reward=0.0,

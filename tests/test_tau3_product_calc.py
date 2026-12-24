@@ -53,8 +53,10 @@ _DOMAIN_POLICY = (
 @pytest.fixture(autouse=True)
 def _clear_counters():
     product_calc.PRODUCT_CALC_COUNTS.clear()
+    product_calc.PRODUCT_CALC_LOG.clear()
     yield
     product_calc.PRODUCT_CALC_COUNTS.clear()
+    product_calc.PRODUCT_CALC_LOG.clear()
 
 
 @pytest.fixture
@@ -568,6 +570,28 @@ def test_interception_serves_locally_and_reprompts(monkeypatch):
     taken = product_calc.take_product_calc_counts("<unknown>")
     assert taken == {COMPARE: 1}
     assert product_calc.take_product_calc_counts("<unknown>") == {}
+    # the transcript-level record: what was asked, what was answered
+    log = product_calc.take_product_calc_log("<unknown>")
+    assert len(log) == 1 and log[0]["tool"] == COMPARE and log[0]["step"] == 1
+    assert log[0]["args"]["referral_deposit"] == 600
+    assert "Blue Account" in log[0]["result"]
+    assert product_calc.take_product_calc_log("<unknown>") == []
+
+
+def test_helper_call_log_is_bounded_and_keyed_by_task():
+    product_calc.record_calc_event("task_x", COMPARE, args={"kind": "credit_card"},
+                                   result="r")
+    product_calc.record_calc_event("task_y", COMPUTE)
+    assert [e["tool"] for e in product_calc.take_product_calc_log("task_x")] == [COMPARE]
+    assert product_calc.take_product_calc_log("task_x") == []
+    y = product_calc.take_product_calc_log("task_y")
+    assert y == [{"tool": COMPUTE, "args": None, "result": None}]
+    for _ in range(product_calc.MAX_LOG_ENTRIES + 5):
+        product_calc.record_calc_event("task_z", COMPARE)
+    assert len(product_calc.take_product_calc_log("task_z")) == product_calc.MAX_LOG_ENTRIES
+    # the cap on the log does not cap the counts
+    assert product_calc.take_product_calc_counts("task_z") == {
+        COMPARE: product_calc.MAX_LOG_ENTRIES + 5}
 
 
 def test_helper_call_never_returns_as_tau2_toolcall(monkeypatch):

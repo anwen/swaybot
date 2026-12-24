@@ -249,7 +249,9 @@ def main() -> None:
     rfile = RUN_DIR / f"results-{args.label}.jsonl"
 
     rows: list[dict] = []
-    from benchmarks.tau3bench.product_calc import take_product_calc_counts
+    from benchmarks.tau3bench.product_calc import (
+        take_product_calc_counts, take_product_calc_log,
+    )
 
     for tid in ids:
         set_current_task(tid)
@@ -272,6 +274,7 @@ def main() -> None:
                 "invalid": model_failures > 0 or judge_failures > 0,
                 "reward_info": _dump_reward_info(info),
                 "messages": _dump_messages(result),
+                "product_calc_log": take_product_calc_log(tid),
             }
             if judge_failures:
                 dump["judge_failures"] = judge_failures
@@ -298,6 +301,7 @@ def main() -> None:
                 "invalid": model_failures > 0 or judge_failures > 0,
                 "error": f"{type(exc).__name__}: {exc}",
                 "messages": [],
+                "product_calc_log": take_product_calc_log(tid),
             }
             if judge_failures:
                 dump["judge_failures"] = judge_failures

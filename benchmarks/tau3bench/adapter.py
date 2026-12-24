@@ -1022,9 +1022,10 @@ class SwayBotHalfDuplexAgent(HalfDuplexAgent):
             state.product_calc_by_tool[tool_name] = (
                 state.product_calc_by_tool.get(tool_name, 0) + 1
             )
-            product_calc.record_calc_event(_CURRENT_TASK_ID, tool_name,
-                                           step=state.step)
             result_text = product_calc.dispatch(tool_name, tool_args)
+            product_calc.record_calc_event(_CURRENT_TASK_ID, tool_name,
+                                           step=state.step, args=tool_args,
+                                           result=result_text)
             call_id = f"call_{state.step}_local_{per_turn}"
             state.messages.append({
                 "role": "assistant",
