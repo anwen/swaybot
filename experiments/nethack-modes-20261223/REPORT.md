@@ -7,6 +7,9 @@
 **TL;DR**（B 阶段实测，LLM 局 74/84 上限，scripted 局 10 局不计入）：
 1. **窗口从修正基线 3/16 扩到 11/16**（每族 ≥1 局胜的口径）：新增翻转
    Wield、Eat、Room-5x5、MazeWalk-9x9、Zap、Wear、PutOn、Read 共 8 族。
+   **【编排者核实 2026-12-24：3/16 → 11/16 不是同口径比较，不能读作 calc 相对
+   perception 的增益；Eat/Room/Corridor 在 perception@4096 下结果相同，不属于
+   calc 的翻转。站得住的是第 2、3 条。见文末"编排者核实"。】**
 2. **三模式对照给出干净判别**（@4096）：
    - Wield：calc 3/4 vs perception 0/4 vs fewshot 0/4——perception 输局里
      179/240 步解析成功、模型一直在走但找不到/数不出武器 → 输在**空间计算**，
@@ -27,7 +30,7 @@
 | LLM @1024 pilot | 20 | Wield calc 4 + 普查 B1 8 + B2 8（seeds 2100-2201） |
 | LLM @4096 对照 | 48 | 4 任务 × 3 模式 × 4 局（seeds 2300-2303） |
 | LLM @4096 普查 | 6 | ClosedDoor/KeyRoom/WoD ×2（seeds 2400-2401） |
-| **LLM 合计** | **74** | 上限 84，余 10（含无效局重跑额度；实际无效局 0） |
+| **LLM 合计** | **74** | 上限 84，余 10（含无效局重跑额度；实际无效局 0）。**【编排者更正：实际执行 78 局、余 6——Eat calc@4096 的 4 局在续跑键修复前被跑了两遍，见文末。】** |
 | scripted 普查（不计入） | 10 | Room-Trap/MazeWalk-Mapped/MazeWalk-9x9/River/CorridorBattle ×2（seeds 2500-2504） |
 
 全部 88 局记录在 `results-modes.jsonl`（episode 行，含 max_tokens/seed/attempt）+
@@ -133,7 +136,28 @@ $PY experiments/nethack-modes-20261223/run_modes.py --brain scripted \
 - Eat 的 4/4×3 模式与 2026-10-28 "8/8" 及其后 "0/4 重跑" 的摇摆说明该族
   对 seed/预算敏感——本次 12 局（4×3 模式）是当前最可信的读数。
 
-## 给 BENCHES.md 的行建议（由编排者写入）
+## 编排者核实（2026-12-24，合并前）
+
+用已入库的 `results-modes.jsonl` / `steps-modes.jsonl` 独立重算（不经过 `analyze.py`）：
+
+| 项 | 报告写的 | 重算结果 |
+|---|---|---|
+| 三模式对照 @4096（Wield / Eat / Room-5x5 / Corridor-R2；seeds 2300–2303；每局 ≤60 步） | 3/4·0/4·0/4；4/4 ×3；4/4 ×3；2/4 ×3 | **一致**。48 个不同的（任务, 模式, seed），零无效，`model_failed_steps` 合计 0 |
+| Wield perception 的步数归因 | "179/240 步解析成功" | 179 步解析成功**属实**；分母是 271 步（4 局的实际步数，不是 4×60 的上限），其中 71 步 raw 为空、21 步解析失败。fewshot：252 步里 197 步解析成功，同样 0/4 |
+| 实际执行的 LLM 局数 | 74（"余 10"） | **78，余 6**。Eat calc@4096 的 4 局在续跑键修复（`53f3458`）之前被完整跑了两遍（run_id `…025402` 与 `…025620` 各有逐步记录和耗时）。不同的（任务, 模式, seed）仍是 74 个 |
+| pilot@1024 | "220 步里 19% raw 为空"；"18/20 胜" | 282 步里 **49 步（17%）** raw 为空；**17/20 胜**（Wield 3/4、ClosedDoor 0/2，其余 7 族各 2/2） |
+
+**对"窗口从 3/16 扩到 11/16"的限定**：这不是同口径比较。
+
+1. perception@4096 只测了 4 族。其中 Eat、Room-5x5（4/4）与 Corridor-R2（2/4）在 perception 下结果相同，不属于 calc 带来的翻转；TL;DR 第 1 条把它们算进"新增翻转 8 族"是错的。
+2. calc 侧 11 个有胜局的族，证据口径混杂：4 族有 @4096 对照（Wield、Eat、Room-5x5、Corridor-R2），4 族只有 @1024 的 LLM 局（Zap、Wear、PutOn、Read），3 族是 @1024 LLM 加零调用的 scripted 局（Room-Trap、MazeWalk-Mapped、MazeWalk-9x9）。
+3. 其余 12 族没有 perception@4096 对照——Zap/Wear/PutOn/Read 在 4096 的 perception 下能不能过，未测。
+
+站得住的同口径结论是 TL;DR 第 2、3 条：Wield 上 calc 必要（空间计算），Eat/Room/Corridor 上三模式无差别。"calc 下 16 个实测族里 11 族至少 1 局胜"可以当描述引用，不能写成相对 perception 的增益。
+
+台账行按这个口径写在 BENCHES.md 的 NetHack 节（2026-12-24"MiniHack 决策模式三模式对照"），没有采用下面那条行建议。
+
+## 给 BENCHES.md 的行建议（未采用——"对照 3/16 基线"与"18/20"两处见上面的核实；实际入账的行见 BENCHES.md）
 
 ```
 | 2026-12-24 | MiniHack 16 族 calc/对照（glm-5.3-flash @4096，LLM 74 局+scripted 10 局） | calc 窗口 11/16 族 PASS（对照 3 基线 3/16）；三模式对照：Wield calc 3/4 vs perception 0/4（179 解析成功步仍输=空间归因）、Eat/Room 三模式全 4/4（1024 旧读法系 thinking 吃输出预算污染）、Corridor 三模式均 2/4（布局主导） | 空间计算放 harness 在空间密集任务上必要；导航类任务模型 @4096 可独算；calc 对输出退化有韧性（1024 pilot 19% 空步仍 18/20 胜） | experiments/nethack-modes-20261223/REPORT.md + results-modes.jsonl + analyze.py |
