@@ -185,7 +185,21 @@ SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
 - **`action_match` 不能当金额判据**：它对嵌套 JSON 参数做文本比较，`33.0` 与 `33.00` 会被判不匹配——093/094/095 的处理臂都是 DB 一致通过而该标记为 false。金额是否正确以 DB 是否一致为准；`pc_ab_attrib.py` 的 `decision_matched` 列对金额题因此偏保守。
 - **本跑的 transcript 没有 `product_calc_log`**（该字段在 A/B 开跑后才加），helper 的入参与返回值无从回看；097 那一分钱来自哪里，要等确认跑的日志。
 
-**更正（2026-12-24，看完全量确认跑的往返日志之后）**：097 那一分钱是 helper 自己的公式问题，不是模型的输入问题。helper 原来算 余额 ×（期望 APY − 实际 APY）/ 1200 = 220.8333 → 220.83；golden 的口径是"期望利息先取整到分，再减去已入账利息"：554.17 − 333.33 = 220.84。后者对普查里全部 8 笔金额都与 golden 一致，前者是 7/8。而且 `tests/test_tau3_product_calc.py` 里那条名叫"复现 golden"的测试，对这一笔断言的正是 helper 自己的 220.83——测试把偏差盖住了，所以"12/12 精确复现"对这一笔不成立（选型与期望 APY 的 12/12 不受影响）。已修：`_solve_apy` 改为先取整期望利息再相减（新测试 `test_apy_amount_rounds_the_expected_interest_before_subtracting`），原测试改回断言真正的 golden 值。**版本口径**：A/B、全量确认跑与严格题重跑用的都是修复前的 helper；修复后的 helper 只有离线验证，尚未实测。
+**更正（2026-12-24，看完全量确认跑的往返日志之后）**：097 那一分钱是 helper 自己的公式问题，不是模型的输入问题。helper 原来算 余额 ×（期望 APY − 实际 APY）/ 1200 = 220.8333 → 220.83；golden 的口径是"期望利息先取整到分，再减去已入账利息"：554.17 − 333.33 = 220.84。后者对普查里全部 8 笔金额都与 golden 一致，前者是 7/8。而且 `tests/test_tau3_product_calc.py` 里那条名叫"复现 golden"的测试，对这一笔断言的正是 helper 自己的 220.83——测试把偏差盖住了，所以"12/12 精确复现"对这一笔不成立（选型与期望 APY 的 12/12 不受影响）。已修：`_solve_apy` 改为先取整期望利息再相减（新测试 `test_apy_amount_rounds_the_expected_interest_before_subtracting`），原测试改回断言真正的 golden 值。**版本口径**：A/B、全量确认跑与严格题重跑用的都是修复前的 helper；修复后的 helper 随后在 097 上实测 3 局（§14）。
+
+## 14. 修复后的 helper 在 097 上实测（2026-12-24）：1/3
+
+开关打开，≤100 步，seed 0，3 局零无效。修复前 097 在开关打开下是 0/3。
+
+| 局 | 结果 | helper 调用 | 读法 |
+|---|---|---|---|
+| r1 | 败 | silver 220.84、platinum 67.08、diamond 70.00 | 只给 silver、platinum 两个账户发了更正；diamond、silverplus 没发 |
+| r2 | 败 | 同上三笔 | 同样只处理到两个账户 |
+| r3 | **过** | 首次调用缺 `kind` 被拒，随后四个账户 220.84 / 67.08 / 70.00 / 12.00 | 四笔金额全部算对并被照用，DB 一致 |
+
+- **修复生效**：三局里 helper 对 silver 账户都返回 220.84（修复前是 220.83，必然不过），派生记录在 `results-pc097v2-helper.jsonl`。
+- **097 剩下的障碍是流程**：四个账户两两成链，共 8 个写动作，模型经常只做前两三个。
+- `action_match` 对嵌套参数做文本比较：通过的 r3 里 diamond、silverplus 两笔也显示未匹配（70.0 对 70.00），金额以 DB 是否一致为准。
 
 ## 12. 全量确认跑（预注册，开跑前写）
 
@@ -240,8 +254,8 @@ SWAYBOT_TAU3_DIR=/path/to/main-checkout/experiments/tau3-improve-20261024 \
 - 推荐类（11 次，5 道题）：**【更正 2026-12-24：本条初版写"4 道题第一名全部与 golden 不一致"，是把按奖金排序的第一行（常因起存金额不够而不合格）误当成了推荐。helper 的推荐是第一个符合资格的账户（`winner`）。】** 输入齐全时推荐与 golden 一致：098 → Blue（3 次有效调用里 2 次）、099 → World Blue、100 → Hunter Green、101 重跑那局两半都对（Purple、Sky Blue；全量那局只对商务半边）。098 仍败是因为 agent 没有提交推荐；另有 3 次调用因缺 `referral_deposit` 或 `referral_scope` 被拒，缺推荐人 tenure 时给不出合格项。099、100 与 101 重跑的通过，提交的就是 helper 的推荐。
 - 外卡费率（3 次）：都因知识缺口（ATM 运营商附加费不在 KB）给不出排序。
 
-**结论的边界**：helper 直接带来的通过是——024（商务卡选型），094、095、096（利息差额金额），099、100 与 101 重跑（推荐）。003、075 的通过不是照 helper 的结果。净增的 11 局里，024、094、095 三题贡献 8 局。外卡费率目前帮不上忙；购买类别、是否计关系加成这些语义判断仍由模型做，是剩下的随机性来源。本节所有跑批用的都是修复舍入约定之前的 helper；修复后的版本只有离线验证（§11 更正）。
+**结论的边界**：helper 直接带来的通过是——024（商务卡选型），094、095、096（利息差额金额），099、100 与 101 重跑（推荐）。003、075 的通过不是照 helper 的结果。净增的 11 局里，024、094、095 三题贡献 8 局。外卡费率目前帮不上忙；购买类别、是否计关系加成这些语义判断仍由模型做，是剩下的随机性来源。本节所有跑批用的都是修复舍入约定之前的 helper；修复后的版本见 §14。
 
 **默认值保持关闭**。改成开等于重新定义 banking 基线，留给用户定；在那之后的研究跑批可以显式设 `SWAYBOT_TAU3_PRODUCT_CALC=on`。
 
-**下一步候选**（未启动）：(1) 用修复后的 helper 实测 097；(2) 关系加成：KB 原文只说"maintain multiple Rho-Bank products, you may also qualify"与"eligible customers receive"，没有可判定的条件，而 093 的 golden 计入、097 的 Silver 账户不计入——这个判断只能留给模型；可试的做法是 Silver / Silver Plus 账户在模型没有表态时同时给出两种金额。(3) 推荐类：缺 `referral_deposit`、`referral_scope`、推荐人 tenure 是主要的调用失败，看能否让参数更不容易漏。
+**下一步候选**（未启动）：(1) 关系加成：KB 原文只说"maintain multiple Rho-Bank products, you may also qualify"与"eligible customers receive"，没有可判定的条件，而 093 的 golden 计入、097 的 Silver 账户不计入——这个判断只能留给模型；可试的做法是 Silver / Silver Plus 账户在模型没有表态时同时给出两种金额。(3) 推荐类：缺 `referral_deposit`、`referral_scope`、推荐人 tenure 是主要的调用失败，看能否让参数更不容易漏。
