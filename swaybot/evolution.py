@@ -40,6 +40,24 @@ from .memory import Memory, MemoryStore, ReflectionStep
 from .secrets import redact
 
 
+def _open_items(memory: MemoryStore, kind: str, limit: int) -> list:
+    """Open long-term entries of ``kind``, oldest first, at most ``limit``.
+
+    The status filter has to come before the limit: ``MemoryStore.query``
+    returns the last ``limit`` matches, so a caller that filters by status
+    afterwards loses a pending entry as soon as ``limit`` newer entries of
+    its kind have been resolved (#2).
+    """
+    items = [
+        m
+        for m in memory.memories
+        if getattr(m, "kind", "") == kind
+        and getattr(m, "scope", "") == "long_term"
+        and getattr(m, "status", "open") == "open"
+    ]
+    return items[-limit:]
+
+
 def write_sediment(memory: MemoryStore, directory) -> tuple:
     """Render memory's two sediment views into ``directory``.
 
@@ -149,14 +167,8 @@ def write_sediment(memory: MemoryStore, directory) -> tuple:
         "> Regenerated every dream.",
         "",
     ]
-    questions = [
-        m for m in memory.query(kind="question", scope="long_term", limit=500)
-        if getattr(m, "status", "open") == "open"
-    ]
-    contradictions = [
-        m for m in memory.query(kind="contradiction", scope="long_term", limit=500)
-        if getattr(m, "status", "open") == "open"
-    ]
+    questions = _open_items(memory, "question", limit=500)
+    contradictions = _open_items(memory, "contradiction", limit=500)
     ordered = sorted(
         contradictions + questions,
         key=lambda m: int(getattr(m, "depth", 0) or 0),
@@ -311,16 +323,8 @@ class SelfEvolutionDirector:
         memory = self.agent.memory
         if memory is None:
             return []
-        questions = [
-            m
-            for m in memory.query(kind="question", scope="long_term", limit=50)
-            if getattr(m, "status", "open") == "open"
-        ]
-        contradictions = [
-            m
-            for m in memory.query(kind="contradiction", scope="long_term", limit=50)
-            if getattr(m, "status", "open") == "open"
-        ]
+        questions = _open_items(memory, "question", limit=50)
+        contradictions = _open_items(memory, "contradiction", limit=50)
         # 浅层优先：先把父问题域的近层解决掉，再深入
         pool = contradictions + questions
         return sorted(pool, key=lambda m: int(getattr(m, "depth", 0) or 0))
@@ -521,9 +525,12 @@ class SelfEvolutionDirector:
             if action.get("name") == "final_answer":
                 final = str((action.get("args") or {}).get("answer", "")).lower()
                 break
-        for verdict in ("refuted", "inconclusive", "supported"):
-            if verdict in final:
-                return {"verdict": verdict, "evidence": "from final_answer text"}
+        # Only a final_answer that is nothing but a verdict word counts. A
+        # substring match read "not supported" as supported and "not
+        # refuted" as refuted, turning hedged prose into evidence (#1).
+        normalized = " ".join(final.split()).strip(".,;:!?\"'`()[]")
+        if normalized in ("supported", "refuted", "inconclusive"):
+            return {"verdict": normalized, "evidence": "from final_answer text"}
         return {"verdict": "inconclusive", "evidence": ""}
 
     def _record_experiment(

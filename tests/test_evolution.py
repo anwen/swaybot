@@ -1,5 +1,7 @@
 """Tests for the evidence-gated self-evolution director."""
 
+import pytest
+
 from swaybot.agent import Agent
 from swaybot.agent_events import (
     ExperimentDesigned,
@@ -124,6 +126,95 @@ def test_cycle_prefers_contradictions(tmp_path):
     emitted = director.cycle()
     assert isinstance(emitted[0], ExplorationBegin)
     assert emitted[0].hypothesis == "a conflicts with b"
+
+
+@pytest.mark.parametrize("resolved_count", [49, 50, 100])
+def test_open_candidates_keeps_pending_work_after_many_resolved(resolved_count):
+    """One pending item stays schedulable however many newer entries of its
+    kind have been resolved (#2): the status filter comes before the limit."""
+    store = MemoryStore()
+    for kind in ("question", "contradiction"):
+        store.add(ReflectionStep(content=f"pending {kind}", kind=kind, scope="long_term"))
+        for i in range(resolved_count):
+            store.add(
+                ReflectionStep(
+                    content=f"resolved {kind} {i}", kind=kind, scope="long_term",
+                    status="resolved",
+                )
+            )
+
+    director = SelfEvolutionDirector(Agent(memory=store), min_open=1)
+    assert [m.content for m in director.open_candidates()] == [
+        "pending contradiction",
+        "pending question",
+    ]
+
+
+def test_curiosity_view_keeps_open_questions_beyond_500_resolved(tmp_path):
+    """write_sediment 里是同一种写法（先取最近 500 条再筛 open），一并盖住。"""
+    from swaybot.evolution import write_sediment
+
+    store = MemoryStore()
+    store.add(ReflectionStep(content="old pending question", kind="question", scope="long_term"))
+    for i in range(600):
+        store.add(
+            ReflectionStep(
+                content=f"resolved {i}", kind="question", scope="long_term",
+                status="resolved",
+            )
+        )
+
+    _, curiosity = write_sediment(store, tmp_path)
+    assert "old pending question" in curiosity.read_text(encoding="utf-8")
+
+
+class _ProseBrain:
+    """Answers every prompt with prose, so no JSON verdict ever parses."""
+
+    def think(self, perception, available_tools, metadata=None):
+        return {"name": "final_answer", "args": {"answer": "I cannot say"}}
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("not supported", "inconclusive"),
+        ("unsupported", "inconclusive"),
+        ("not refuted", "inconclusive"),
+        ("the run finished, but it is hard to tell", "inconclusive"),
+        ("", "inconclusive"),
+        ("supported", "supported"),
+        ("Refuted.", "refuted"),
+        ("  inconclusive  ", "inconclusive"),
+    ],
+)
+def test_adjudication_fallback_needs_a_complete_verdict(answer, expected):
+    """裁决调用没给出可解析的 JSON 时，只有整句就是裁决词的 final_answer 才算数（#1）。"""
+    agent = Agent(brain=_ProseBrain(), memory=MemoryStore())
+    history = [{"action": {"name": "final_answer", "args": {"answer": answer}}}]
+    verdict = SelfEvolutionDirector(agent)._adjudicate({"criteria": "c"}, history)
+    assert verdict["verdict"] == expected
+
+
+@pytest.mark.parametrize("run_answer", ["not supported", "unsupported", "not refuted"])
+def test_hedged_final_answer_leaves_conjecture_untouched(tmp_path, run_answer):
+    """复现 #1：裁决答非 JSON 时，含糊的执行结论不得变成正面或反面证据。"""
+    from swaybot.llm_brain import LLMBrain
+    from swaybot.models import ScriptedModel
+
+    path = tmp_path / "memory.json"
+    store = MemoryStore(path=path)
+    agent = _agent_with_questions(store, ["Does it work?"])
+    steps = _protocol_steps(1, run_answer=run_answer)
+    steps[2]["action"]["args"]["answer"] = "invalid"
+    agent.brain = LLMBrain(backend=ScriptedModel(steps))
+
+    events = SelfEvolutionDirector(agent, min_open=1, max_runs=1, max_depth=0).cycle()
+
+    assert events[-1].status.endswith("/inconclusive")
+    conjectures = MemoryStore(path=path).query(kind="conjecture")
+    assert len(conjectures) == 1
+    assert abs(conjectures[0].credibility - 0.3) < 1e-9
 
 
 def test_gate_closed_below_min_open(tmp_path):
